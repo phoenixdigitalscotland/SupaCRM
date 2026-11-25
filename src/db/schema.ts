@@ -1,0 +1,152 @@
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+import type { SiteModel, TemplateOverrides } from "@/templates/types";
+
+/** Business categories (built-in ones are seeded from the template registry). */
+export const categories = pgTable("categories", {
+  slug: text("slug").primaryKey(),
+  label: text("label").notNull(),
+  /** Template used when a demo is generated for a business in this category. */
+  templateId: text("template_id").notNull(),
+  aliases: jsonb("aliases").$type<string[]>().notNull().default([]),
+  isBuiltin: boolean("is_builtin").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/** User-created template variants (a built-in template + overrides). */
+export const customTemplates = pgTable("custom_templates", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  baseTemplateId: text("base_template_id").notNull(),
+  overrides: jsonb("overrides").$type<TemplateOverrides>().notNull().default({}),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const BUSINESS_STATUSES = [
+  "lead",
+  "demo_ready",
+  "contacted",
+  "replied",
+  "won",
+  "lost",
+] as const;
+export type BusinessStatus = (typeof BUSINESS_STATUSES)[number];
+
+export const businesses = pgTable(
+  "businesses",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    category: text("category").notNull().default("general"),
+    contactName: text("contact_name").notNull().default(""),
+    email: text("email").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    website: text("website").notNull().default(""),
+    address: text("address").notNull().default(""),
+    city: text("city").notNull().default(""),
+    region: text("region").notNull().default(""),
+    postcode: text("postcode").notNull().default(""),
+    country: text("country").notNull().default(""),
+    tagline: text("tagline").notNull().default(""),
+    description: text("description").notNull().default(""),
+    services: jsonb("services").$type<string[]>().notNull().default([]),
+    hours: text("hours").notNull().default(""),
+    facebook: text("facebook").notNull().default(""),
+    instagram: text("instagram").notNull().default(""),
+    status: text("status").$type<BusinessStatus>().notNull().default("lead"),
+    notes: text("notes").notNull().default(""),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("businesses_category_idx").on(t.category),
+    index("businesses_status_idx").on(t.status),
+    index("businesses_email_idx").on(t.email),
+  ],
+);
+
+/** One generated, hosted demo website per business. */
+export const demoSites = pgTable(
+  "demo_sites",
+  {
+    id: serial("id").primaryKey(),
+    businessId: integer("business_id")
+      .notNull()
+      .unique()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull().unique(),
+    templateId: text("template_id").notNull(),
+    /** Fully-resolved, self-contained snapshot the renderer draws from. */
+    model: jsonb("model").$type<SiteModel>().notNull(),
+    /** "demo" = noindex preview; "published" = indexable. */
+    status: text("status").$type<"demo" | "published">().notNull().default("demo"),
+    views: integer("views").notNull().default(0),
+    lastViewedAt: timestamp("last_viewed_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("demo_sites_slug_idx").on(t.slug)],
+);
+
+export const emailLogs = pgTable(
+  "email_logs",
+  {
+    id: serial("id").primaryKey(),
+    businessId: integer("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    demoSiteId: integer("demo_site_id").references(() => demoSites.id, {
+      onDelete: "set null",
+    }),
+    toEmail: text("to_email").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull().default(""),
+    status: text("status").$type<"sent" | "failed">().notNull(),
+    error: text("error").notNull().default(""),
+    messageId: text("message_id").notNull().default(""),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("email_logs_business_idx").on(t.businessId),
+    index("email_logs_business_created_idx").on(t.businessId, t.createdAt),
+  ],
+);
+
+export const activities = pgTable(
+  "activities",
+  {
+    id: serial("id").primaryKey(),
+    businessId: integer("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    message: text("message").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("activities_business_idx").on(t.businessId),
+    index("activities_business_created_idx").on(t.businessId, t.createdAt),
+  ],
+);
+
+export const settings = pgTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull().default(""),
+});
+
+export type Business = typeof businesses.$inferSelect;
+export type NewBusiness = typeof businesses.$inferInsert;
+export type DemoSite = typeof demoSites.$inferSelect;
+export type EmailLog = typeof emailLogs.$inferSelect;
+export type Activity = typeof activities.$inferSelect;
+export type Category = typeof categories.$inferSelect;
+export type CustomTemplateRow = typeof customTemplates.$inferSelect;

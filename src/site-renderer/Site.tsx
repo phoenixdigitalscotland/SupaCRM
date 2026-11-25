@@ -1,0 +1,116 @@
+import type { CSSProperties } from "react";
+import type { SiteModel } from "@/templates/types";
+import "./site.css";
+import {
+  About,
+  Contact,
+  CtaBand,
+  DemoBar,
+  Faqs,
+  Footer,
+  Gallery,
+  Header,
+  Hero,
+  Services,
+  StickyBar,
+  Testimonials,
+  TrustStrip,
+} from "./sections";
+import { fontsHref, themeStyle } from "./theme";
+
+function isDark(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const lum = 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
+  return lum < 110;
+}
+
+/** schema.org structured data for local SEO (LocalBusiness + FAQPage). */
+export function buildJsonLd(m: SiteModel, url: string) {
+  const b = m.business;
+  const local: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": m.schemaType,
+    name: b.name,
+    description: m.seo.description,
+    url,
+    image: m.hero.image,
+    ...(b.phone ? { telephone: b.phone } : {}),
+    ...(b.email ? { email: b.email } : {}),
+    ...(b.fullAddress
+      ? {
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: b.street,
+            addressLocality: b.city,
+            addressRegion: b.region,
+            postalCode: b.postcode,
+            addressCountry: b.country,
+          },
+        }
+      : {}),
+    sameAs: [b.facebook, b.instagram].filter((s) => /^https?:\/\//.test(s)),
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: m.services.title,
+      itemListElement: m.services.items.map((s) => ({
+        "@type": "Offer",
+        itemOffered: { "@type": "Service", name: s.title, description: s.description },
+      })),
+    },
+  };
+  const faq = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: m.faqs.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
+  };
+  return [local, faq];
+}
+
+const safeJson = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
+
+export default function Site({
+  model: m,
+  status,
+  url,
+  agency,
+}: {
+  model: SiteModel;
+  status: "demo" | "published";
+  url: string;
+  agency: { name: string; email: string };
+}) {
+  const style = { ...themeStyle(m.theme), colorScheme: isDark(m.theme.bg) ? "dark" : "light" } as CSSProperties;
+  return (
+    <div className={`s-root s-layout-${m.layout}`} style={style}>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      <link rel="preconnect" href="https://images.pexels.com" crossOrigin="anonymous" />
+      <link rel="stylesheet" href={fontsHref(m.theme)} />
+      <a className="s-skip" href="#main">Skip to content</a>
+      {status === "demo" && <DemoBar m={m} agency={agency} />}
+      <Header m={m} />
+      <main id="main">
+        <Hero m={m} />
+        <TrustStrip m={m} />
+        <Services m={m} />
+        <About m={m} />
+        <Gallery m={m} />
+        <Testimonials m={m} />
+        <Faqs m={m} />
+        <CtaBand m={m} />
+        <Contact m={m} />
+      </main>
+      <Footer m={m} />
+      <StickyBar m={m} />
+      {buildJsonLd(m, url).map((ld, i) => (
+        <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(ld) }} />
+      ))}
+    </div>
+  );
+}

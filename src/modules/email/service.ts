@@ -1,0 +1,121 @@
+import { eq } from "drizzle-orm";
+import nodemailer from "nodemailer";
+import { db } from "@/db";
+import { activities, businesses, emailLogs } from "@/db/schema";
+import { buildDemoUrl, generateDemo, getBaseUrl, getDemoForBusiness } from "@/modules/demos/service";
+import { getSettings, isSmtpConfigured, type AppSettings } from "@/modules/settings/service";
+import { composeDemoEmail } from "./compose";
+
+function createTransport(s: AppSettings) {
+  const port = Number(s.smtpPort) || 587;
+  return nodemailer.createTransport({
+    host: s.smtpHost,
+    port,
+    secure: s.smtpSecure || port === 465,
+    auth: s.smtpUser ? { user: s.smtpUser, pass: s.smtpPass } : undefined,
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 20_000,
+  });
+}
+
+export async function verifySmtp(): Promise<{ ok: boolean; message: string }> {
+  const s = await getSettings();
+  if (!isSmtpConfigured(s)) {
+    return { ok: false, message: "Add an SMTP host and a “from” address first." };
+  }
+  try {
+    await createTransport(s).verify();
+    return { ok: true, message: "Connected to the SMTP server successfully." };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not connect." };
+  }
+}
+
+export async function sendTestEmail(to: string): Promise<{ ok: boolean; message: string }> {
+  const s = await getSettings();
+  if (!isSmtpConfigured(s)) return { ok: false, message: "SMTP is not configured yet." };
+  try {
+    await createTransport(s).sendMail({
+      from: s.mailFrom,
+      to,
+      subject: "SiteReach test email",
+      text: "Your SMTP settings work. You're ready to send demo websites!",
+    });
+    return { ok: true, message: `Test email sent to ${to}.` };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Send failed." };
+  }
+}
+
+export interface SendResult {
+  ok: boolean;
+  message: string;
+  url?: string;
+}
+
+/**
+ * Send the demo-website email to a business. Generates the demo first if it doesn't exist.
+ * Every attempt is written to email_logs and the activity timeline.
+ */
+export async function sendDemoEmail(businessId: number): Promise<SendResult> {
+  const [business] = await db.select().from(businesses).where(eq(businesses.id, businessId));
+  if (!business) return { ok: false, message: "Business not found." };
+  if (!business.email.trim()) return { ok: false, message: `${business.name}: no email address.` };
+
+  const settings = await getSettings();
+  let demo = await getDemoForBusiness(businessId);
+  if (!demo) demo = (await generateDemo(businessId)).demo;
+
+  const url = buildDemoUrl(demo.slug, await getBaseUrl(settings), settings);
+  const mail = composeDemoEmail(business, url, settings);
+
+  const log = async (status: "sent" | "failed", error = "", messageId = "") => {
+    await db.insert(emailLogs).values({
+      businessId,
+      demoSiteId: demo!.id,
+      toEmail: business.email,
+      subject: mail.subject,
+      body: mail.text,
+      status,
+      error,
+      messageId,
+    });
+  };
+
+  if (!isSmtpConfigured(settings)) {
+    const error = "SMTP is not configured. Add your server details in Settings.";
+    await log("failed", error);
+    return { ok: false, message: error, url };
+  }
+
+  try {
+    const info = await createTransport(settings).sendMail({
+      from: settings.mailFrom,
+      to: business.email,
+      replyTo: settings.agencyEmail || undefined,
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
+    });
+    await log("sent", "", info.messageId ?? "");
+    await db.insert(activities).values({
+      businessId,
+      type: "email",
+      message: `Emailed demo link to ${business.email}.`,
+    });
+    if (business.status === "lead" || business.status === "demo_ready") {
+      await db.update(businesses).set({ status: "contacted", updatedAt: new Date() }).where(eq(businesses.id, businessId));
+    }
+    return { ok: true, message: `Sent to ${business.email}.`, url };
+  } catch (e) {
+    const error = e instanceof Error ? e.message : "Unknown SMTP error";
+    await log("failed", error);
+    await db.insert(activities).values({
+      businessId,
+      type: "email",
+      message: `Email to ${business.email} failed: ${error}`,
+    });
+    return { ok: false, message: `${business.name}: ${error}`, url };
+  }
+}
