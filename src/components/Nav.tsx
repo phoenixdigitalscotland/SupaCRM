@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/import", label: "Import", icon: "📥" },
   { href: "/templates", label: "Templates", icon: "🎨" },
   { href: "/outbox", label: "Outbox", icon: "✉️" },
+  { href: "/requests", label: "Requests", icon: "🎨" },
   { href: "/settings", label: "Settings", icon: "⚙️" },
 ];
 

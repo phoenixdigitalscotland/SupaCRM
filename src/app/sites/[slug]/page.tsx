@@ -4,6 +4,7 @@ import { getDemoBySlug, getDemoUrl } from "@/modules/demos/service";
 import { getSettings } from "@/modules/settings/service";
 import Site from "@/site-renderer/Site";
 import ViewBeacon from "@/site-renderer/ViewBeacon";
+import CustomizeDialog from "@/site-renderer/CustomizeDialog";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,7 @@ export default async function DemoSitePage({ params }: Props) {
         agency={{ name: settings.agencyName, email: settings.agencyEmail }}
       />
       <ViewBeacon slug={slug} />
+      <CustomizeDialog slug={slug} />
     </>
   );
 }

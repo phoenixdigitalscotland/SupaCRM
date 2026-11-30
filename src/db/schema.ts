@@ -149,4 +149,24 @@ export type DemoSite = typeof demoSites.$inferSelect;
 export type EmailLog = typeof emailLogs.$inferSelect;
 export type Activity = typeof activities.$inferSelect;
 export type Category = typeof categories.$inferSelect;
+export const customizationRequests = pgTable(
+  "customization_requests",
+  {
+    id: serial("id").primaryKey(),
+    demoSiteId: integer("demo_site_id").references(() => demoSites.id, { onDelete: "cascade" }),
+    businessId: integer("business_id").references(() => businesses.id, { onDelete: "cascade" }),
+    logoUrl: text("logo_url").notNull().default(""),
+    primaryColor: text("primary_color").notNull().default(""),
+    accentColor: text("accent_color").notNull().default(""),
+    headingFont: text("heading_font").notNull().default(""),
+    bodyFont: text("body_font").notNull().default(""),
+    features: jsonb("features").$type<string[]>().notNull().default([]),
+    extraRequest: text("extra_request").notNull().default(""),
+    status: text("status").$type<"pending" | "in_progress" | "done">().notNull().default("pending"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("customization_requests_demo_idx").on(t.demoSiteId)],
+);
+
 export type CustomTemplateRow = typeof customTemplates.$inferSelect;
+export type CustomizationRequest = typeof customizationRequests.$inferSelect;

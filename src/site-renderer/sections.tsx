@@ -73,7 +73,7 @@ export function Header({ m }: { m: Model }) {
     <header className="s-header">
       <div className="s-container s-header-inner">
         <a href="#top" className="s-logo" aria-label={`${m.business.name} — home`}>
-          <span className="s-logo-mark" aria-hidden="true">{m.business.name.trim().charAt(0).toUpperCase()}</span>
+          <span className="s-logo-mark" data-letter={m.business.name.trim().charAt(0).toUpperCase()} aria-hidden="true">{m.business.name.trim().charAt(0).toUpperCase()}</span>
           <span>{m.business.name}</span>
         </a>
         <nav className="s-nav" aria-label="Primary">
