@@ -14,6 +14,9 @@ export interface AppSettings {
   agencyPhone: string;
   publicBaseUrl: string;
   sitesRootDomain: string;
+  followupAfterDays: string;
+  followupIntervalDays: string;
+  followupMax: string;
   emailSubject: string;
   emailBody: string;
 }
@@ -46,6 +49,9 @@ const ENV_FALLBACK: Record<keyof AppSettings, string> = {
   agencyPhone: "AGENCY_PHONE",
   publicBaseUrl: "PUBLIC_BASE_URL",
   sitesRootDomain: "SITES_ROOT_DOMAIN",
+  followupAfterDays: "FOLLOWUP_AFTER_DAYS",
+  followupIntervalDays: "FOLLOWUP_INTERVAL_DAYS",
+  followupMax: "FOLLOWUP_MAX",
   emailSubject: "EMAIL_SUBJECT",
   emailBody: "EMAIL_BODY",
 };
@@ -62,6 +68,9 @@ const DEFAULTS: AppSettings = {
   agencyPhone: "",
   publicBaseUrl: "",
   sitesRootDomain: "",
+  followupAfterDays: "6",
+  followupIntervalDays: "4",
+  followupMax: "3",
   emailSubject: DEFAULT_EMAIL_SUBJECT,
   emailBody: DEFAULT_EMAIL_BODY,
 };

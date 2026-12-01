@@ -6,6 +6,7 @@ import DemoPanel from "@/components/DemoPanel";
 import { btn, Card, fmtDate, inputCls, PageHeader, STATUS_META, StatusBadge } from "@/components/ui";
 import { BUSINESS_STATUSES } from "@/db/schema";
 import { addNoteAction, deleteBusinessAction, setStatusAction } from "@/modules/businesses/actions";
+import { sendFollowUpAction, sendLiveEmailAction, sendChangesAppliedEmailAction } from "@/modules/outreach/actions";
 import { getBusiness } from "@/modules/businesses/service";
 import { getDemoUrl } from "@/modules/demos/service";
 import { listCategories, listTemplates, templateForCategory } from "@/modules/templates/service";
@@ -71,6 +72,20 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
               </select>
               <button className={btn.secondary} type="submit">Update</button>
             </form>
+          </Card>
+
+          <Card title="Lifecycle emails">
+            <div className="flex flex-wrap gap-2">
+              <form action={async () => { "use server"; await sendLiveEmailAction(business.id); }}>
+                <button className={btn.secondary} type="submit">Send live email</button>
+              </form>
+              <form action={async () => { "use server"; await sendChangesAppliedEmailAction(business.id); }}>
+                <button className={btn.secondary} type="submit">Send changes applied</button>
+              </form>
+              <form action={async () => { "use server"; await sendFollowUpAction(business.id); }}>
+                <button className={btn.secondary} type="submit">Send follow-up</button>
+              </form>
+            </div>
           </Card>
 
           <Card title="Emails sent">

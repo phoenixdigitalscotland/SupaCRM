@@ -44,6 +44,8 @@ export default async function TemplatePreviewPage({ params }: Props) {
     notes: "",
     createdAt: new Date(),
     updatedAt: new Date(),
+    lastFollowUpAt: null,
+    followUpCount: 0,
   };
   const model = buildSiteModel(sample, template, label);
   return (

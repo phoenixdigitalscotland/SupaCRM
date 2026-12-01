@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
 import { generateDemo, setDemoStatus } from "@/modules/demos/service";
-import { sendDemoEmail } from "@/modules/email/service";
+import { sendDemoEmail, sendLiveEmail, sendChangesAppliedEmail, sendFollowUpEmail, bulkFollowUp } from "@/modules/email/service";
 
 export async function generateDemoAction(
   businessId: number,
@@ -63,4 +63,28 @@ export async function setDemoStatusAction(
     ok: true,
     message: status === "published" ? "Site is now indexable by search engines." : "Site set to noindex demo mode.",
   };
+}
+
+export async function sendLiveEmailAction(businessId: number): Promise<ActionResult> {
+  const res = await sendLiveEmail(businessId);
+  revalidatePath("/", "layout");
+  return res;
+}
+
+export async function sendChangesAppliedEmailAction(businessId: number): Promise<ActionResult> {
+  const res = await sendChangesAppliedEmail(businessId);
+  revalidatePath("/", "layout");
+  return res;
+}
+
+export async function sendFollowUpAction(businessId: number): Promise<ActionResult> {
+  const res = await sendFollowUpEmail(businessId);
+  revalidatePath("/", "layout");
+  return res;
+}
+
+export async function bulkFollowUpAction(ids: number[]): Promise<ActionResult> {
+  const res = await bulkFollowUp(ids);
+  revalidatePath("/", "layout");
+  return { ok: res.failed === 0, message: `Sent ${res.sent}, failed ${res.failed}.` };
 }

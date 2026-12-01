@@ -56,3 +56,24 @@ ${body}
 
   return { subject, text: `${text}\n\n—\nReply "no thanks" and we won't contact you again.`, html };
 }
+
+export function composeLiveEmail(business: Business, liveUrl: string, settings: AppSettings): ComposedEmail {
+  const subject = `Your website is live — ${business.name}`;
+  const text = `Hi ${business.contactName || "there"},\n\nGreat news — your website is now live at ${liveUrl}.\n\nIf you'd like any changes, just reply and we'll update it.\n\nBest,\n${settings.agencyName}`;
+  const html = `<p>${esc(text).replace(/\n/g, "<br/>")}</p>`;
+  return { subject, text, html };
+}
+
+export function composeChangesEmail(business: Business, liveUrl: string, settings: AppSettings): ComposedEmail {
+  const subject = `We've applied your requested changes — ${business.name}`;
+  const text = `Hi ${business.contactName || "there"},\n\nWe've applied the customization changes you requested. View your updated site at ${liveUrl}.\n\nBest,\n${settings.agencyName}`;
+  const html = `<p>${esc(text).replace(/\n/g, "<br/>")}</p>`;
+  return { subject, text, html };
+}
+
+export function composeFollowUpEmail(business: Business, demoUrl: string, settings: AppSettings): ComposedEmail {
+  const subject = `Just checking in — ${business.name}`;
+  const text = `Hi ${business.contactName || "there"},\n\nI wanted to follow up on the demo website we built for you: ${demoUrl}\n\nIf you have any questions or would like changes, just reply.\n\nBest,\n${settings.agencyName}`;
+  const html = `<p>${esc(text).replace(/\n/g, "<br/>")}</p>`;
+  return { subject, text, html };
+}

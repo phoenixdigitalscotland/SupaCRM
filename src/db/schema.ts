@@ -66,6 +66,8 @@ export const businesses = pgTable(
     notes: text("notes").notNull().default(""),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    lastFollowUpAt: timestamp("last_follow_up_at"),
+    followUpCount: integer("follow_up_count").notNull().default(0),
   },
   (t) => [
     index("businesses_category_idx").on(t.category),
