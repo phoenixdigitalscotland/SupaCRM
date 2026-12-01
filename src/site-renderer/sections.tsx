@@ -23,6 +23,21 @@ export function Img({
   className?: string;
 }) {
   const ratio = h / w;
+  const exportMode = process.env.EXPORT_MODE === "1";
+  if (exportMode) {
+    const unoptimized = src.startsWith("data:") || !src.includes("images.pexels.com");
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={unoptimized ? src : sizedImage(src, w, h)}
+        alt={alt}
+        width={w}
+        height={h}
+        loading={eager ? "eager" : "lazy"}
+        className={className}
+      />
+    );
+  }
   const unoptimized = src.startsWith("data:") || !src.includes("images.pexels.com");
   return (
     <Image
