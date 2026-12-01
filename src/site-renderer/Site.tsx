@@ -81,7 +81,7 @@ export default function Site({
   agency,
 }: {
   model: SiteModel;
-  status: "demo" | "published";
+  status: "demo" | "published" | "live" | "archived";
   url: string;
   agency: { name: string; email: string };
 }) {

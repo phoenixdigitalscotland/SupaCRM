@@ -85,10 +85,15 @@ export const demoSites = pgTable(
       .references(() => businesses.id, { onDelete: "cascade" }),
     slug: text("slug").notNull().unique(),
     templateId: text("template_id").notNull(),
-    /** Fully-resolved, self-contained snapshot the renderer draws from. */
+    /** Fully-resolved, self-contained snapshot the renderer draws from (mutable draft). */
     model: jsonb("model").$type<SiteModel>().notNull(),
-    /** "demo" = noindex preview; "published" = indexable. */
-    status: text("status").$type<"demo" | "published">().notNull().default("demo"),
+    /** Immutable production snapshot. */
+    liveModel: jsonb("live_model").$type<SiteModel>(),
+    /** "demo" = noindex preview; "published" = ready for review; "live" = production snapshot; "archived" = retired. */
+    status: text("status").$type<"demo" | "published" | "live" | "archived">().notNull().default("demo"),
+    contentVersion: integer("content_version").notNull().default(1),
+    publishedAt: timestamp("published_at"),
+    wentLiveAt: timestamp("went_live_at"),
     views: integer("views").notNull().default(0),
     lastViewedAt: timestamp("last_viewed_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -111,6 +116,7 @@ export const emailLogs = pgTable(
     subject: text("subject").notNull(),
     body: text("body").notNull().default(""),
     status: text("status").$type<"sent" | "failed">().notNull(),
+    kind: text("kind").$type<"demo" | "live" | "changes" | "followup">().notNull().default("demo"),
     error: text("error").notNull().default(""),
     messageId: text("message_id").notNull().default(""),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -167,6 +173,16 @@ export const customizationRequests = pgTable(
   },
   (t) => [index("customization_requests_demo_idx").on(t.demoSiteId)],
 );
+
+export const siteVersions = pgTable("site_versions", {
+  id: serial("id").primaryKey(),
+  siteId: integer("site_id")
+    .notNull()
+    .references(() => demoSites.id, { onDelete: "cascade" }),
+  model: jsonb("model").$type<SiteModel>().notNull(),
+  label: text("label").notNull().default(""),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
 
 export type CustomTemplateRow = typeof customTemplates.$inferSelect;
 export type CustomizationRequest = typeof customizationRequests.$inferSelect;

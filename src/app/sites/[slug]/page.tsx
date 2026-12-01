@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const demo = await getDemoBySlug(slug);
   if (!demo) return { title: "Page not found", robots: { index: false, follow: false } };
 
-  const m = demo.model;
+  const m = demo.status === "live" && demo.liveModel ? demo.liveModel : demo.model;
   const url = await getDemoUrl(slug);
   const indexable = demo.status === "published";
   return {
@@ -49,7 +49,7 @@ export async function generateViewport({ params }: Props): Promise<Viewport> {
   return {
     width: "device-width",
     initialScale: 1,
-    themeColor: demo?.model.theme.primary ?? "#ffffff",
+    themeColor: (demo?.status === "live" && demo?.liveModel ? demo.liveModel : demo?.model)?.theme.primary ?? "#ffffff",
   };
 }
 
@@ -57,12 +57,13 @@ export default async function DemoSitePage({ params }: Props) {
   const { slug } = await params;
   const demo = await getDemoBySlug(slug);
   if (!demo) notFound();
+  const model = demo.status === "live" && demo.liveModel ? demo.liveModel : demo.model;
 
   const [settings, url] = await Promise.all([getSettings(), getDemoUrl(slug)]);
   return (
     <>
       <Site
-        model={demo.model}
+        model={model}
         status={demo.status}
         url={url}
         agency={{ name: settings.agencyName, email: settings.agencyEmail }}

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { generateDemoAction, sendDemoEmailAction, setDemoStatusAction } from "@/modules/outreach/actions";
+import { publishSiteForBusinessAction, goLiveSiteForBusinessAction } from "@/modules/demos/actions";
 import ActionButton from "./ActionButton";
 import CopyButton from "./CopyButton";
 import { btn, inputCls } from "./ui";
@@ -73,14 +74,28 @@ export default function DemoPanel({
       {!hasEmail && <p className="text-xs text-amber-700">Add an email address to this business before sending.</p>}
 
       {url && (
-        <div className="border-t border-slate-100 pt-3">
+        <div className="border-t border-slate-100 pt-3 space-y-2">
           <ActionButton
             className={btn.small}
             label={published ? "Switch back to noindex demo" : "Mark as published (allow indexing)"}
             action={() => setDemoStatusAction(businessId, published ? "demo" : "published")}
           />
+          <div className="flex flex-wrap gap-2">
+            <ActionButton
+              className={btn.small}
+              label="Publish snapshot"
+              pendingLabel="Publishing…"
+              action={() => publishSiteForBusinessAction(businessId)}
+            />
+            <ActionButton
+              className={btn.small}
+              label="Go live"
+              pendingLabel="Going live…"
+              action={() => goLiveSiteForBusinessAction(businessId)}
+            />
+          </div>
           <p className="mt-1 text-xs text-slate-500">
-            Demos are hidden from search engines until you publish them.
+            Demos are hidden from search engines until you publish them. "Go live" creates an immutable snapshot and marks the business as won.
           </p>
         </div>
       )}

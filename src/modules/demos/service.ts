@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { headers } from "next/headers";
 import { db } from "@/db";
-import { activities, businesses, demoSites, type DemoSite } from "@/db/schema";
+import { activities, businesses, demoSites, siteVersions, type DemoSite } from "@/db/schema";
 import { getSettings, type AppSettings } from "@/modules/settings/service";
 import { getTemplate, templateForCategory } from "@/modules/templates/service";
 import { slugify } from "@/templates/helpers";
@@ -187,12 +187,51 @@ if (typeof process !== "undefined") {
   });
 }
 
-export async function setDemoStatus(businessId: number, status: "demo" | "published") {
+export async function setDemoStatus(businessId: number, status: "demo" | "published" | "live" | "archived") {
   await db.update(demoSites).set({ status, updatedAt: new Date() }).where(eq(demoSites.businessId, businessId));
   await db.insert(activities).values({
     businessId,
     type: "demo",
-    message: status === "published" ? "Marked the site as published (indexable)." : "Reverted site to demo mode (noindex).",
+    message: `Site status changed to ${status}.`,
   });
+  revalidateTag("demos", { expire: 0 });
+}
+
+export async function publishSite(siteId: number): Promise<void> {
+  const [site] = await db.select().from(demoSites).where(eq(demoSites.id, siteId));
+  if (!site) throw new Error("Site not found");
+  await db.insert(siteVersions).values({ siteId, model: site.model, label: "published" });
+  await db
+    .update(demoSites)
+    .set({ status: "published", publishedAt: new Date(), updatedAt: new Date() })
+    .where(eq(demoSites.id, siteId));
+  await db.insert(activities).values({ businessId: site.businessId, type: "demo", message: "Site marked as published (indexable)." });
+  revalidateTag("demos", { expire: 0 });
+}
+
+export async function goLiveSite(siteId: number): Promise<void> {
+  const [site] = await db.select().from(demoSites).where(eq(demoSites.id, siteId));
+  if (!site) throw new Error("Site not found");
+  await db.insert(siteVersions).values({ siteId, model: site.model, label: "live" });
+  await db
+    .update(demoSites)
+    .set({ status: "live", liveModel: site.model, wentLiveAt: new Date(), updatedAt: new Date() })
+    .where(eq(demoSites.id, siteId));
+  const [biz] = await db.select().from(businesses).where(eq(businesses.id, site.businessId));
+  if (biz && biz.status !== "won" && biz.status !== "lost") {
+    await db.update(businesses).set({ status: "won", updatedAt: new Date() }).where(eq(businesses.id, site.businessId));
+  }
+  await db.insert(activities).values({ businessId: site.businessId, type: "demo", message: "Site marked as LIVE." });
+  revalidateTag("demos", { expire: 0 });
+}
+
+export async function rollbackSite(siteId: number, versionId: number): Promise<void> {
+  const [version] = await db.select().from(siteVersions).where(eq(siteVersions.id, versionId));
+  if (!version || version.siteId !== siteId) throw new Error("Version not found");
+  const [site] = await db.select({ businessId: demoSites.businessId }).from(demoSites).where(eq(demoSites.id, siteId));
+  await db.update(demoSites).set({ model: version.model, updatedAt: new Date() }).where(eq(demoSites.id, siteId));
+  if (site) {
+    await db.insert(activities).values({ businessId: site.businessId, type: "demo", message: `Rolled back to version ${versionId}.` });
+  }
   revalidateTag("demos", { expire: 0 });
 }

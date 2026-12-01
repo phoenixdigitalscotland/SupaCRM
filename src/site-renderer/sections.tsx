@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { sizedImage } from "@/templates/helpers";
 import type { SiteModel } from "@/templates/types";
 import MobileNav from "./MobileNav";
@@ -22,22 +23,18 @@ export function Img({
   className?: string;
 }) {
   const ratio = h / w;
-  const srcSet = src.includes("images.pexels.com")
-    ? [480, 800, 1200, 1600].map((x) => `${sizedImage(src, x, Math.round(x * ratio))} ${x}w`).join(", ")
-    : undefined;
+  const unoptimized = src.startsWith("data:") || !src.includes("images.pexels.com");
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={sizedImage(src, w, h)}
-      srcSet={srcSet}
-      sizes={sizes}
+    <Image
+      src={unoptimized ? src : sizedImage(src, w, h)}
       alt={alt}
       width={w}
       height={h}
+      sizes={sizes}
       loading={eager ? "eager" : "lazy"}
-      decoding="async"
-      fetchPriority={eager ? "high" : "auto"}
+      priority={eager}
       className={className}
+      unoptimized={unoptimized}
     />
   );
 }
