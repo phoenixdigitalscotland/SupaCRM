@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { listCustomizationRequests } from "@/modules/customizations/service";
 import { PageHeader, Card } from "@/components/ui";
 
@@ -15,7 +16,7 @@ export default async function RequestsPage() {
               <div key={r.id} className="rounded-lg border border-slate-200 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-medium text-slate-900">{r.business?.name ?? r.demo?.slug ?? `Request #${r.id}`}</div>
+                    <Link href={`/requests/${r.id}`} className="font-medium text-slate-900 underline">{r.business?.name ?? r.demo?.slug ?? `Request #${r.id}`}</Link>
                     <div className="text-xs text-slate-500">{new Date(r.createdAt).toLocaleString()}</div>
                   </div>
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{r.status}</span>
