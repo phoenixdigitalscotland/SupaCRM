@@ -5,7 +5,9 @@ import type { ActionResult } from "@/lib/action-result";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { demoSites } from "@/db/schema";
+import { revalidateTag } from "next/cache";
 import { publishSite, goLiveSite, rollbackSite } from "./service";
+import type { SiteContentPatch } from "@/templates/types";
 
 async function siteIdForBusiness(businessId: number): Promise<number | null> {
   const [row] = await db.select({ id: demoSites.id }).from(demoSites).where(eq(demoSites.businessId, businessId));
@@ -41,6 +43,19 @@ export async function goLiveSiteAction(siteId: number): Promise<ActionResult> {
     return { ok: true, message: "Site is live." };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "Could not go live." };
+  }
+}
+
+export async function saveContentPatchAction(siteId: number, patch: SiteContentPatch): Promise<ActionResult> {
+  try {
+    await db
+      .update(demoSites)
+      .set({ contentPatch: patch, contentVersion: ((await db.select({ v: demoSites.contentVersion }).from(demoSites).where(eq(demoSites.id, siteId)))[0]?.v ?? 0) + 1, updatedAt: new Date() })
+      .where(eq(demoSites.id, siteId));
+    revalidateTag("demos", { expire: 0 });
+    return { ok: true, message: "Saved." };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not save." };
   }
 }
 

@@ -155,3 +155,19 @@ export interface SiteModel {
   hours: string[];
   seo: { title: string; description: string; keywords: string[] };
 }
+
+export interface SiteContentPatch {
+  theme?: Partial<Theme>;
+  hero?: Partial<SiteModel["hero"]>;
+  trust?: string[];
+  services?: SiteModel["services"];
+  about?: Partial<SiteModel["about"]>;
+  gallery?: SiteModel["gallery"];
+  testimonials?: SiteModel["testimonials"];
+  faqs?: SiteModel["faqs"];
+  cta?: Partial<SiteModel["cta"]>;
+  hours?: string[];
+  seo?: Partial<SiteModel["seo"]>;
+  business?: Partial<SiteModel["business"]>;
+  contentVersion?: number;
+}

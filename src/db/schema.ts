@@ -8,7 +8,7 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
-import type { SiteModel, TemplateOverrides } from "@/templates/types";
+import type { SiteContentPatch, SiteModel, TemplateOverrides } from "@/templates/types";
 
 /** Business categories (built-in ones are seeded from the template registry). */
 export const categories = pgTable("categories", {
@@ -87,6 +87,8 @@ export const demoSites = pgTable(
     templateId: text("template_id").notNull(),
     /** Fully-resolved, self-contained snapshot the renderer draws from (mutable draft). */
     model: jsonb("model").$type<SiteModel>().notNull(),
+    /** Manual content overrides applied on top of the generated model. */
+    contentPatch: jsonb("content_patch").$type<SiteContentPatch>(),
     /** Immutable production snapshot. */
     liveModel: jsonb("live_model").$type<SiteModel>(),
     /** "demo" = noindex preview; "published" = ready for review; "live" = production snapshot; "archived" = retired. */

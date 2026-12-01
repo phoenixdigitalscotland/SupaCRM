@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { db } from "@/db";
 import { activities, businesses, demoSites, siteVersions, type DemoSite } from "@/db/schema";
 import { getSettings, type AppSettings } from "@/modules/settings/service";
+import { applyPatch } from "@/modules/demos/content";
 import { getTemplate, templateForCategory } from "@/modules/templates/service";
 import { slugify } from "@/templates/helpers";
 import { buildSiteModel } from "./build-model";
@@ -81,9 +82,10 @@ export async function generateDemo(
   const byCategory = await templateForCategory(business.category);
   const chosen = opts.templateId ? await getTemplate(opts.templateId) : undefined;
   const template = chosen ?? byCategory.template;
-  const model = buildSiteModel(business, template, byCategory.categoryLabel);
-
   const existing = await getDemoForBusiness(businessId);
+  const baseModel = buildSiteModel(business, template, byCategory.categoryLabel);
+  const model = existing?.contentPatch ? applyPatch(baseModel, existing.contentPatch) : baseModel;
+
   let demo: DemoSite;
   if (existing) {
     [demo] = await db

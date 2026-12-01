@@ -48,6 +48,9 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
 
         <div className="space-y-6">
           <Card title="Demo website" description={demo ? `Built with “${templates.find((t) => t.id === demo.templateId)?.name ?? demo.templateId}” · ${demo.views} views` : undefined}>
+            <div className="flex justify-end">
+              <Link href={`/businesses/${business.id}/content`} className={btn.secondary}>Edit site content</Link>
+            </div>
             <DemoPanel
               businessId={business.id}
               url={url}

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { applyPatch } from "@/modules/demos/content";
 import { getDemoBySlug, getDemoUrl } from "@/modules/demos/service";
 import { getSettings } from "@/modules/settings/service";
 import Site from "@/site-renderer/Site";
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const demo = await getDemoBySlug(slug);
   if (!demo) return { title: "Page not found", robots: { index: false, follow: false } };
 
-  const m = demo.status === "live" && demo.liveModel ? demo.liveModel : demo.model;
+  const m = applyPatch(demo.status === "live" && demo.liveModel ? demo.liveModel : demo.model, demo.contentPatch);
   const url = await getDemoUrl(slug);
   const indexable = demo.status === "published";
   return {
@@ -57,7 +58,8 @@ export default async function DemoSitePage({ params }: Props) {
   const { slug } = await params;
   const demo = await getDemoBySlug(slug);
   if (!demo) notFound();
-  const model = demo.status === "live" && demo.liveModel ? demo.liveModel : demo.model;
+  const baseModel = demo.status === "live" && demo.liveModel ? demo.liveModel : demo.model;
+  const model = applyPatch(baseModel, demo.contentPatch);
 
   const [settings, url] = await Promise.all([getSettings(), getDemoUrl(slug)]);
   return (
