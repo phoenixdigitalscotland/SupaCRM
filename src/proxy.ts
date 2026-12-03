@@ -29,6 +29,8 @@ export function proxy(req: NextRequest) {
   const isPublic =
     pathname.startsWith("/sites/") ||
     pathname.startsWith("/api/sites/") ||
+    pathname.startsWith("/review/") ||
+    pathname.startsWith("/api/review/") ||
     pathname === "/api/health";
   if (!password || isPublic) return NextResponse.next();
 

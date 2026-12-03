@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { demoSites } from "@/db/schema";
 import { revalidateTag } from "next/cache";
 import { publishSite, goLiveSite, rollbackSite } from "./service";
+import { resetReviewOnChange } from "@/modules/reviews/service";
 import { normalizeModulePatch } from "@/templates/modules";
 import type { SiteContentPatch } from "@/templates/types";
 
@@ -90,10 +91,24 @@ function sanitizePatch(input: unknown): SiteContentPatch {
 export async function saveContentPatchAction(siteId: number, patch: SiteContentPatch): Promise<ActionResult> {
   try {
     const safePatch = sanitizePatch(patch);
+    const [row] = await db
+      .select({ contentPatch: demoSites.contentPatch, contentVersion: demoSites.contentVersion })
+      .from(demoSites)
+      .where(eq(demoSites.id, siteId));
+    if (!row) return { ok: false, message: "Site not found." };
+
+    // Autosave fires on mount too; only bump the version (and reset a previous
+    // client approval) when the content actually differs.
+    if (JSON.stringify(row.contentPatch ?? {}) === JSON.stringify(safePatch)) {
+      return { ok: true, message: "Saved." };
+    }
+
+    const nextVersion = row.contentVersion + 1;
     await db
       .update(demoSites)
-      .set({ contentPatch: safePatch, contentVersion: ((await db.select({ v: demoSites.contentVersion }).from(demoSites).where(eq(demoSites.id, siteId)))[0]?.v ?? 0) + 1, updatedAt: new Date() })
+      .set({ contentPatch: safePatch, contentVersion: nextVersion, updatedAt: new Date() })
       .where(eq(demoSites.id, siteId));
+    await resetReviewOnChange(siteId, nextVersion);
     revalidateTag("demos", { expire: 0 });
     return { ok: true, message: "Saved." };
   } catch (e) {

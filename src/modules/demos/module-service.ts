@@ -4,6 +4,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { db } from "@/db";
 import { demoSites } from "@/db/schema";
 import { applyModulePatch, normalizeModulePatch, normalizeModuleSelections } from "@/templates/modules";
+import { resetReviewOnChange } from "@/modules/reviews/service";
 import type { SiteContentPatch, SiteModulesPatch } from "@/templates/types";
 
 /** Merge a module-only patch into contentPatch without replacing other edits. */
@@ -25,10 +26,16 @@ export async function saveModulesPatch(siteId: number, modulesPatch: SiteModules
     );
     const nextPatch: SiteContentPatch = { ...existing, modules: mergedModules };
 
+    if (JSON.stringify(existing) === JSON.stringify(nextPatch)) {
+      return { ok: true, message: "No changes." };
+    }
+
+    const nextVersion = row.contentVersion + 1;
     await db
       .update(demoSites)
-      .set({ contentPatch: nextPatch, contentVersion: row.contentVersion + 1, updatedAt: new Date() })
+      .set({ contentPatch: nextPatch, contentVersion: nextVersion, updatedAt: new Date() })
       .where(eq(demoSites.id, siteId));
+    await resetReviewOnChange(siteId, nextVersion);
     revalidateTag("demos", { expire: 0 });
     return { ok: true, message: "Saved." };
   } catch (e) {

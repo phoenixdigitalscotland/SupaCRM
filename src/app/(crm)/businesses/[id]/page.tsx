@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import BusinessForm from "@/components/BusinessForm";
 import ConfirmButton from "@/components/ConfirmButton";
 import DemoPanel from "@/components/DemoPanel";
+import ReviewPanel from "@/components/ReviewPanel";
 import { btn, Card, fmtDate, inputCls, PageHeader, STATUS_META, StatusBadge } from "@/components/ui";
 import { BUSINESS_STATUSES } from "@/db/schema";
 import { addNoteAction, deleteBusinessAction, setStatusAction } from "@/modules/businesses/actions";
 import { sendFollowUpAction, sendLiveEmailAction, sendChangesAppliedEmailAction } from "@/modules/outreach/actions";
 import { getBusiness } from "@/modules/businesses/service";
 import { getDemoUrl } from "@/modules/demos/service";
+import { getReviewUrl, listSiteReviews } from "@/modules/reviews/service";
 import { listCategories, listTemplates, templateForCategory } from "@/modules/templates/service";
 
 export default async function BusinessDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -25,6 +27,8 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
     templateForCategory(business.category),
   ]);
   const url = demo ? await getDemoUrl(demo.slug) : null;
+  const reviewUrl = demo ? await getReviewUrl(demo.id, demo.slug) : null;
+  const reviews = demo ? await listSiteReviews(demo.id) : [];
   const sentCount = emails.filter((e) => e.status === "sent").length;
 
   return (
@@ -62,6 +66,25 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
               currentTemplateId={demo?.templateId ?? null}
               defaultTemplateId={def.template.id}
             />
+          </Card>
+
+          <Card title="Client review" description="Send a private magic link so the client can approve the site or request changes.">
+            {demo ? (
+              <ReviewPanel
+                businessId={business.id}
+                reviewUrl={reviewUrl}
+                hasEmail={Boolean(business.email)}
+                status={demo.reviewStatus}
+                reviewRequestedAt={demo.reviewRequestedAt}
+                reviewedAt={demo.reviewedAt}
+                reviewerName={demo.reviewerName}
+                reviewerEmail={demo.reviewerEmail}
+                reviewComment={demo.reviewComment}
+                reviews={reviews}
+              />
+            ) : (
+              <p className="text-sm text-slate-500">Generate a demo site before requesting a client review.</p>
+            )}
           </Card>
 
           <Card title="Pipeline status">

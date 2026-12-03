@@ -81,12 +81,14 @@ export default function Site({
   url,
   agency,
   renderMode = "web",
+  showDemoBar = true,
 }: {
   model: SiteModel;
   status: "demo" | "published" | "live" | "archived";
   url: string;
   agency: { name: string; email: string };
   renderMode?: "web" | "export";
+  showDemoBar?: boolean;
 }) {
   const style = { ...themeStyle(m.theme), colorScheme: isDark(m.theme.bg) ? "dark" : "light" } as CSSProperties;
   const exportMode = renderMode === "export";
@@ -97,7 +99,7 @@ export default function Site({
       <link rel="preconnect" href="https://images.pexels.com" crossOrigin="anonymous" />
       <link rel="stylesheet" href={fontsHref(m.theme)} />
       <a className="s-skip" href="#main">Skip to content</a>
-      {status === "demo" && <DemoBar m={m} agency={agency} />}
+      {showDemoBar && status === "demo" && <DemoBar m={m} agency={agency} />}
       <Header m={m} />
       <main id="main">
         <Hero m={m} exportMode={exportMode} />

@@ -77,3 +77,42 @@ export function composeFollowUpEmail(business: Business, demoUrl: string, settin
   const html = `<p>${esc(text).replace(/\n/g, "<br/>")}</p>`;
   return { subject, text, html };
 }
+
+export function composeReviewRequestEmail(
+  business: Business,
+  reviewUrl: string,
+  settings: AppSettings,
+): ComposedEmail {
+  const subject = `Please review your new website — ${business.name}`;
+  const text = `Hi ${business.contactName || "there"},\n\nYour website is ready for review. Open this private link to see it and let us know what you think:\n\n${reviewUrl}\n\nYou can approve the site, request changes, or ask us a question. This link is personal to you — please don't share it.\n\nBest,\n${settings.agencyName}`;
+  const html = `<p>Hi ${esc(business.contactName || "there")},</p>
+<p>Your website is ready for review. Open this private link to see it and let us know what you think:</p>
+<p style="margin:24px 0"><a href="${esc(reviewUrl)}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:600;padding:14px 26px;border-radius:10px;font-size:16px">Review your website →</a></p>
+<p>You can approve the site, request changes, or ask us a question. This link is personal to you — please don't share it.</p>
+<p>Best,<br/>${esc(settings.agencyName)}</p>`;
+  return { subject, text, html };
+}
+
+export function composeReviewNoticeEmail(
+  business: Business,
+  decision: "approved" | "changes_requested" | "comment",
+  reviewerName: string,
+  reviewerEmail: string,
+  comment: string,
+  reviewUrl: string,
+  settings: AppSettings,
+): ComposedEmail {
+  const label =
+    decision === "approved"
+      ? "approved the website"
+      : decision === "changes_requested"
+        ? "requested changes"
+        : "left a comment";
+  const subject = `${business.name}: client ${label}`;
+  const text = `${reviewerName} <${reviewerEmail}> ${label} for ${business.name}.\n\n${comment ? `Comment:\n${comment}\n\n` : ""}Review page: ${reviewUrl}\n\n— ${settings.agencyName}`;
+  const html = `<p><strong>${esc(reviewerName)}</strong> &lt;${esc(reviewerEmail)}&gt; ${esc(label)} for <strong>${esc(business.name)}</strong>.</p>
+${comment ? `<blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #4f46e5;background:#f8fafc;color:#1f2937">${esc(comment).replace(/\n/g, "<br/>")}</blockquote>` : ""}
+<p><a href="${esc(reviewUrl)}">Open the review page</a></p>
+<p style="color:#6b7280;font-size:12px">Notification from ${esc(settings.agencyName)}.</p>`;
+  return { subject, text, html };
+}
