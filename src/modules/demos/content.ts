@@ -1,3 +1,4 @@
+import type { DemoSite } from "@/db/schema";
 import type { SiteContentPatch, SiteModel, Theme } from "@/templates/types";
 
 function merge<T extends Record<string, unknown>>(base: T, patch?: Partial<T>): T {
@@ -32,4 +33,15 @@ export function applyPatch(model: SiteModel, patch?: SiteContentPatch | null): S
     seo: merge(model.seo as any, patch.seo as any) as SiteModel["seo"],
     business: merge(model.business as any, patch.business as any) as SiteModel["business"],
   };
+}
+
+/** The model a visitor should see. Live sites use the immutable snapshot. */
+export function resolvePublicModel(demo: Pick<DemoSite, "status" | "model" | "liveModel" | "contentPatch">): SiteModel {
+  if (demo.status === "live" && demo.liveModel) return demo.liveModel;
+  return applyPatch(demo.model, demo.contentPatch);
+}
+
+/** Fully resolved draft used when creating publish/live snapshots. */
+export function resolveDraftModel(demo: Pick<DemoSite, "model" | "contentPatch">): SiteModel {
+  return applyPatch(demo.model, demo.contentPatch);
 }

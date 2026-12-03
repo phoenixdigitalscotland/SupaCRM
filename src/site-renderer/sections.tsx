@@ -13,6 +13,7 @@ export function Img({
   eager,
   sizes = "100vw",
   className,
+  exportMode = false,
 }: {
   src: string;
   alt: string;
@@ -21,9 +22,8 @@ export function Img({
   eager?: boolean;
   sizes?: string;
   className?: string;
+  exportMode?: boolean;
 }) {
-  const ratio = h / w;
-  const exportMode = process.env.EXPORT_MODE === "1";
   if (exportMode) {
     const unoptimized = src.startsWith("data:") || !src.includes("images.pexels.com");
     return (
@@ -117,7 +117,7 @@ function HeroActions({ m }: { m: Model }) {
   );
 }
 
-export function Hero({ m }: { m: Model }) {
+export function Hero({ m, exportMode = false }: { m: Model; exportMode?: boolean }) {
   const h = m.hero;
   switch (m.layout) {
     case "split":
@@ -131,7 +131,7 @@ export function Hero({ m }: { m: Model }) {
               <HeroActions m={m} />
             </div>
             <div className="s-hero-media">
-              <Img className="s-hero-img" src={h.image} alt={heroAlt(m)} w={1000} h={1100} eager sizes="(min-width: 900px) 45vw, 100vw" />
+              <Img className="s-hero-img" src={h.image} alt={heroAlt(m)} w={1000} h={1100} eager sizes="(min-width: 900px) 45vw, 100vw" exportMode={exportMode} />
               {m.trust[0] && (
                 <div className="s-hero-badge"><span className="s-tick" aria-hidden="true">✓</span>{m.trust[0]}</div>
               )}
@@ -150,7 +150,7 @@ export function Hero({ m }: { m: Model }) {
               <HeroActions m={m} />
             </div>
             <div className="s-hero-media">
-              <Img className="s-hero-img" src={h.image} alt={heroAlt(m)} w={900} h={1100} eager sizes="(min-width: 900px) 40vw, 100vw" />
+              <Img className="s-hero-img" src={h.image} alt={heroAlt(m)} w={900} h={1100} eager sizes="(min-width: 900px) 40vw, 100vw" exportMode={exportMode} />
             </div>
           </div>
         </section>
@@ -164,7 +164,7 @@ export function Hero({ m }: { m: Model }) {
             <p className="s-lead">{h.subheadline}</p>
             <HeroActions m={m} />
             <div className="s-hero-wide">
-              <Img className="s-hero-img" src={h.image} alt={heroAlt(m)} w={1600} h={700} eager />
+              <Img className="s-hero-img" src={h.image} alt={heroAlt(m)} w={1600} h={700} eager exportMode={exportMode} />
             </div>
           </div>
         </section>
@@ -173,7 +173,7 @@ export function Hero({ m }: { m: Model }) {
       return (
         <section className="s-hero s-hero-classic" id="top">
           <div className="s-hero-bg">
-            <Img className="s-hero-img" src={h.image} alt={heroAlt(m)} w={1600} h={1000} eager />
+            <Img className="s-hero-img" src={h.image} alt={heroAlt(m)} w={1600} h={1000} eager exportMode={exportMode} />
           </div>
           <div className="s-container">
             <div className="s-hero-body">
@@ -255,12 +255,12 @@ export function Services({ m }: { m: Model }) {
   );
 }
 
-export function About({ m }: { m: Model }) {
+export function About({ m, exportMode = false }: { m: Model; exportMode?: boolean }) {
   return (
     <section id="about" className="s-section s-alt">
       <div className="s-container s-about">
         <div className="s-about-img s-reveal">
-          <Img className="s-hero-img" src={m.about.image} alt={`Inside ${m.business.name}`} w={900} h={760} sizes="(min-width: 900px) 45vw, 100vw" />
+          <Img className="s-hero-img" src={m.about.image} alt={`Inside ${m.business.name}`} w={900} h={760} sizes="(min-width: 900px) 45vw, 100vw" exportMode={exportMode} />
         </div>
         <div className="s-about-copy s-reveal">
           <span className="s-eyebrow" style={{ marginBottom: 0 }}>Our story</span>
@@ -279,7 +279,7 @@ export function About({ m }: { m: Model }) {
   );
 }
 
-export function Gallery({ m }: { m: Model }) {
+export function Gallery({ m, exportMode = false }: { m: Model; exportMode?: boolean }) {
   const imgs = m.gallery.images;
   if (!imgs.length) return null;
   const four = imgs.length >= 4;
@@ -290,7 +290,7 @@ export function Gallery({ m }: { m: Model }) {
         <div className={`s-gallery ${four ? "s-g4" : "s-g3"}`}>
           {imgs.map((src, i) => (
             <figure key={`${src}-${i}`} className="s-reveal">
-              <Img src={src} alt={`${m.business.name} — photo ${i + 1}`} w={i === 0 && four ? 1000 : 600} h={i === 0 && four ? 800 : 450} sizes="(min-width: 800px) 25vw, 50vw" />
+              <Img src={src} alt={`${m.business.name} — photo ${i + 1}`} w={i === 0 && four ? 1000 : 600} h={i === 0 && four ? 800 : 450} sizes="(min-width: 800px) 25vw, 50vw" exportMode={exportMode} />
             </figure>
           ))}
         </div>
@@ -355,7 +355,7 @@ export function CtaBand({ m }: { m: Model }) {
   );
 }
 
-export function Contact({ m }: { m: Model }) {
+export function Contact({ m, exportMode = false }: { m: Model; exportMode?: boolean }) {
   const b = m.business;
   const tel = b.phone ? `tel:${b.phone.replace(/[^\d+]/g, "")}` : "";
   return (
@@ -394,8 +394,20 @@ export function Contact({ m }: { m: Model }) {
             </div>
           </div>
           {b.email ? (
-            <form className="s-form s-reveal" action={`mailto:${b.email}`} method="post" encType="text/plain">
+            <form
+              className="s-form s-reveal"
+              action={exportMode ? "contact.php" : `mailto:${b.email}`}
+              method="post"
+              {...(exportMode ? {} : { encType: "text/plain" })}
+            >
               <h3 className="s-h3">Send us a message</h3>
+              {exportMode && (
+                <>
+                  <div data-contact-status="__CONTACT_STATUS__"></div>
+                  <input type="hidden" name="_csrf" value="__CSRF_TOKEN__" />
+                  <input type="text" name="website_hp" tabIndex={-1} autoComplete="off" style={{ display: "none" }} />
+                </>
+              )}
               <label>Your name<input name="name" autoComplete="name" required /></label>
               <label>Your email<input name="email" type="email" autoComplete="email" required /></label>
               <label>How can we help?<textarea name="message" required /></label>

@@ -61,7 +61,7 @@ export async function setDemoStatusAction(
   revalidatePath("/", "layout");
   return {
     ok: true,
-    message: status === "published" ? "Site is now indexable by search engines." : "Site set to noindex demo mode.",
+    message: status === "published" ? "Site snapshot marked as published (still noindex until exported)." : "Site set back to demo mode.",
   };
 }
 

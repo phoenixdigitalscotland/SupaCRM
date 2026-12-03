@@ -79,13 +79,16 @@ export default function Site({
   status,
   url,
   agency,
+  renderMode = "web",
 }: {
   model: SiteModel;
   status: "demo" | "published" | "live" | "archived";
   url: string;
   agency: { name: string; email: string };
+  renderMode?: "web" | "export";
 }) {
   const style = { ...themeStyle(m.theme), colorScheme: isDark(m.theme.bg) ? "dark" : "light" } as CSSProperties;
+  const exportMode = renderMode === "export";
   return (
     <div className={`s-root s-layout-${m.layout}`} style={style}>
       <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -96,15 +99,15 @@ export default function Site({
       {status === "demo" && <DemoBar m={m} agency={agency} />}
       <Header m={m} />
       <main id="main">
-        <Hero m={m} />
+        <Hero m={m} exportMode={exportMode} />
         <TrustStrip m={m} />
         <Services m={m} />
-        <About m={m} />
-        <Gallery m={m} />
+        <About m={m} exportMode={exportMode} />
+        <Gallery m={m} exportMode={exportMode} />
         <Testimonials m={m} />
         <Faqs m={m} />
         <CtaBand m={m} />
-        <Contact m={m} />
+        <Contact m={m} exportMode={exportMode} />
       </main>
       <Footer m={m} />
       <StickyBar m={m} />

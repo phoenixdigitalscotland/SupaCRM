@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { db } from "@/db";
 import { activities, businesses, demoSites, siteVersions, type DemoSite } from "@/db/schema";
 import { getSettings, type AppSettings } from "@/modules/settings/service";
-import { applyPatch } from "@/modules/demos/content";
+import { applyPatch, resolveDraftModel } from "@/modules/demos/content";
 import { getTemplate, templateForCategory } from "@/modules/templates/service";
 import { slugify } from "@/templates/helpers";
 import { buildSiteModel } from "./build-model";
@@ -202,22 +202,39 @@ export async function setDemoStatus(businessId: number, status: "demo" | "publis
 export async function publishSite(siteId: number): Promise<void> {
   const [site] = await db.select().from(demoSites).where(eq(demoSites.id, siteId));
   if (!site) throw new Error("Site not found");
-  await db.insert(siteVersions).values({ siteId, model: site.model, label: "published" });
+  const resolved = resolveDraftModel(site);
+  await db.insert(siteVersions).values({ siteId, model: resolved, contentPatch: site.contentPatch, label: "published" });
   await db
     .update(demoSites)
-    .set({ status: "published", publishedAt: new Date(), updatedAt: new Date() })
+    .set({
+      model: resolved,
+      contentPatch: null,
+      contentVersion: site.contentVersion + 1,
+      status: "published",
+      publishedAt: new Date(),
+      updatedAt: new Date(),
+    })
     .where(eq(demoSites.id, siteId));
-  await db.insert(activities).values({ businessId: site.businessId, type: "demo", message: "Site marked as published (indexable)." });
+  await db.insert(activities).values({ businessId: site.businessId, type: "demo", message: "Site snapshot published." });
   revalidateTag("demos", { expire: 0 });
 }
 
 export async function goLiveSite(siteId: number): Promise<void> {
   const [site] = await db.select().from(demoSites).where(eq(demoSites.id, siteId));
   if (!site) throw new Error("Site not found");
-  await db.insert(siteVersions).values({ siteId, model: site.model, label: "live" });
+  const resolved = resolveDraftModel(site);
+  await db.insert(siteVersions).values({ siteId, model: resolved, contentPatch: site.contentPatch, label: "live" });
   await db
     .update(demoSites)
-    .set({ status: "live", liveModel: site.model, wentLiveAt: new Date(), updatedAt: new Date() })
+    .set({
+      model: resolved,
+      liveModel: resolved,
+      contentPatch: null,
+      contentVersion: site.contentVersion + 1,
+      status: "live",
+      wentLiveAt: new Date(),
+      updatedAt: new Date(),
+    })
     .where(eq(demoSites.id, siteId));
   const [biz] = await db.select().from(businesses).where(eq(businesses.id, site.businessId));
   if (biz && biz.status !== "won" && biz.status !== "lost") {
@@ -231,7 +248,10 @@ export async function rollbackSite(siteId: number, versionId: number): Promise<v
   const [version] = await db.select().from(siteVersions).where(eq(siteVersions.id, versionId));
   if (!version || version.siteId !== siteId) throw new Error("Version not found");
   const [site] = await db.select({ businessId: demoSites.businessId }).from(demoSites).where(eq(demoSites.id, siteId));
-  await db.update(demoSites).set({ model: version.model, updatedAt: new Date() }).where(eq(demoSites.id, siteId));
+  await db
+    .update(demoSites)
+    .set({ model: version.model, contentPatch: version.contentPatch ?? null, updatedAt: new Date() })
+    .where(eq(demoSites.id, siteId));
   if (site) {
     await db.insert(activities).values({ businessId: site.businessId, type: "demo", message: `Rolled back to version ${versionId}.` });
   }

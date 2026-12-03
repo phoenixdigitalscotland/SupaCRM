@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { resolvePublicModel } from "@/modules/demos/content";
 import { getDemoBySlug } from "@/modules/demos/service";
 
 export const size = { width: 1200, height: 630 };
@@ -7,7 +8,7 @@ export const contentType = "image/png";
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const demo = await getDemoBySlug(slug);
-  const model = demo?.status === "live" && demo.liveModel ? demo.liveModel : demo?.model;
+  const model = demo ? resolvePublicModel(demo) : undefined;
   const name = model?.business?.name ?? "Demo Site";
   const tagline = model?.hero?.subheadline ?? model?.hero?.headline ?? "";
   const primary = model?.theme?.primary ?? "#4f46e5";

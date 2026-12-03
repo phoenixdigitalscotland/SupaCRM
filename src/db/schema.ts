@@ -186,6 +186,7 @@ export const siteVersions = pgTable("site_versions", {
     .notNull()
     .references(() => demoSites.id, { onDelete: "cascade" }),
   model: jsonb("model").$type<SiteModel>().notNull(),
+  contentPatch: jsonb("content_patch").$type<SiteContentPatch>(),
   label: text("label").notNull().default(""),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
