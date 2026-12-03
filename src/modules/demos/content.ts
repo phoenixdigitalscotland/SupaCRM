@@ -1,4 +1,5 @@
 import type { DemoSite } from "@/db/schema";
+import { applyModulePatch } from "@/templates/modules";
 import type { SiteContentPatch, SiteModel, Theme } from "@/templates/types";
 
 function merge<T extends Record<string, unknown>>(base: T, patch?: Partial<T>): T {
@@ -17,7 +18,10 @@ function merge<T extends Record<string, unknown>>(base: T, patch?: Partial<T>): 
 }
 
 export function applyPatch(model: SiteModel, patch?: SiteContentPatch | null): SiteModel {
-  if (!patch) return model;
+  // Older snapshots predate modules; normalise them so every model has a
+  // complete, ordered module selection list.
+  const modules = applyModulePatch(model.modules, patch?.modules);
+  if (!patch) return { ...model, modules };
   return {
     ...model,
     theme: merge(model.theme as any, patch.theme as any) as Theme,
@@ -32,12 +36,15 @@ export function applyPatch(model: SiteModel, patch?: SiteContentPatch | null): S
     hours: patch.hours ?? model.hours,
     seo: merge(model.seo as any, patch.seo as any) as SiteModel["seo"],
     business: merge(model.business as any, patch.business as any) as SiteModel["business"],
+    modules,
   };
 }
 
 /** The model a visitor should see. Live sites use the immutable snapshot. */
 export function resolvePublicModel(demo: Pick<DemoSite, "status" | "model" | "liveModel" | "contentPatch">): SiteModel {
-  if (demo.status === "live" && demo.liveModel) return demo.liveModel;
+  // Live snapshots are immutable; still run them through applyPatch so legacy
+  // snapshots without modules receive the current defaults.
+  if (demo.status === "live" && demo.liveModel) return applyPatch(demo.liveModel, null);
   return applyPatch(demo.model, demo.contentPatch);
 }
 

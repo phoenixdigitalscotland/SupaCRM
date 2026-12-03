@@ -1,5 +1,6 @@
 import type { Business } from "@/db/schema";
 import { fill, resolveImage } from "@/templates/helpers";
+import { defaultSiteModules } from "@/templates/modules";
 import type { ResolvedTemplate, ServiceItem, SiteModel } from "@/templates/types";
 
 /**
@@ -52,6 +53,7 @@ export function buildSiteModel(
     layout: template.layout,
     theme: template.theme,
     schemaType: template.schemaType,
+    modules: defaultSiteModules(),
     business: {
       name: vars.name,
       categoryLabel,

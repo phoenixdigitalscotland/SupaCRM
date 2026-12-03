@@ -72,6 +72,23 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
   }
 
   const zip = new JSZip();
+
+  // Manifest for the PHP module loader. Only enabled add-ons are listed; core
+  // sections are always part of index.php.
+  const enabledModules = model.modules.selections.filter((selection) => selection.enabled);
+  zip.file(
+    "site.json",
+    JSON.stringify(
+      {
+        version: 1,
+        modules: enabledModules,
+        model,
+      },
+      null,
+      2,
+    ),
+  );
+
   const assets = zip.folder("assets")!;
 
   // Collect image URLs

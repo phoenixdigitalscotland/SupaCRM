@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { demoSites } from "@/db/schema";
 import { revalidateTag } from "next/cache";
 import { publishSite, goLiveSite, rollbackSite } from "./service";
+import { normalizeModulePatch } from "@/templates/modules";
 import type { SiteContentPatch } from "@/templates/types";
 
 async function siteIdForBusiness(businessId: number): Promise<number | null> {
@@ -50,6 +51,8 @@ function sanitizePatch(input: unknown): SiteContentPatch {
   if (!input || typeof input !== "object" || Array.isArray(input)) return {};
   const src = input as Record<string, unknown>;
   const out: SiteContentPatch = {};
+  const modules = normalizeModulePatch(src.modules);
+  if (modules) out.modules = modules;
   const str = (v: unknown, max = 500) => (typeof v === "string" ? v.slice(0, max) : undefined);
   const strArr = (v: unknown, maxItems = 20, maxLen = 300) =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, maxItems).map((x) => x.slice(0, maxLen)) : undefined;

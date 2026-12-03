@@ -1,10 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses, customizationRequests, demoSites } from "@/db/schema";
-import { applyPatch } from "@/modules/demos/content";
-import { getDemoBySlug } from "@/modules/demos/service";
 import { saveContentPatchAction } from "@/modules/demos/actions";
 import { getSettings } from "@/modules/settings/service";
+import { applyModulePatch, isModuleId, normalizeModuleSelections } from "@/templates/modules";
+import type { SiteContentPatch } from "@/templates/types";
 import { createTransport } from "nodemailer";
 
 export async function listCustomizationRequests() {
@@ -56,8 +56,13 @@ export async function applyCustomizationRequest(
 
   const demo = req.demo;
   const patch = demo.contentPatch ?? {};
-  const nextPatch = {
+  const requestedModules = req.features.filter(isModuleId).map((id) => ({ id, enabled: true }));
+  const nextPatch: SiteContentPatch = {
     ...patch,
+    modules: applyModulePatch(
+      { selections: normalizeModuleSelections(patch.modules?.selections) },
+      { selections: requestedModules },
+    ),
     theme: {
       ...(patch.theme ?? {}),
       ...(overrides?.primaryColor ? { primary: overrides.primaryColor } : req.primaryColor ? { primary: req.primaryColor } : {}),
@@ -71,8 +76,10 @@ export async function applyCustomizationRequest(
     },
   };
 
-  // Save patch
-  await db.update(demoSites).set({ contentPatch: nextPatch, updatedAt: new Date() }).where(eq(demoSites.id, demo.id));
+  // Save through the standard patch path so module/field sanitization and
+  // contentVersion/demos revalidation stay consistent.
+  const saved = await saveContentPatchAction(demo.id, nextPatch);
+  if (!saved.ok) throw new Error(saved.message);
 
   // Mark request done
   await db

@@ -116,11 +116,78 @@ export interface ResolvedTemplate extends TemplateDefinition {
 
 /* ------------------------------------------------------------------ */
 
+/**
+ * Add-on module contract.
+ *
+ * Core sections are fixed in every template. Enabled add-ons render together in
+ * one ordered band before the CTA/contact area. Module options are limited to
+ * simple typed fields so they can be sanitized and passed to PHP exports safely.
+ */
+export type ModuleId =
+  | "booking"
+  | "payments"
+  | "quote-generator"
+  | "chatbot"
+  | "advanced-forms"
+  | "blog"
+  | "newsletter";
+
+export type ModuleOptionValue = string | number | boolean;
+
+export interface ModuleOptionDefinition {
+  key: string;
+  label: string;
+  type: "text" | "textarea" | "number" | "boolean" | "select" | "csv";
+  default: ModuleOptionValue;
+  required?: boolean;
+  min?: number;
+  max?: number;
+  choices?: string[];
+  maxLength?: number;
+  helper?: string;
+}
+
+export interface ModuleDefinition {
+  id: ModuleId;
+  label: string;
+  description: string;
+  icon: string;
+  defaultEnabled: boolean;
+  options: ModuleOptionDefinition[];
+}
+
+export interface ModuleSelection {
+  id: ModuleId;
+  enabled: boolean;
+  order: number;
+  options: Record<string, ModuleOptionValue>;
+}
+
+export interface ModuleSelectionPatch {
+  id: ModuleId;
+  enabled?: boolean;
+  order?: number;
+  /** Null resets a single option to its catalogue default. */
+  options?: Record<string, ModuleOptionValue | null>;
+}
+
+export interface SiteModules {
+  selections: ModuleSelection[];
+}
+
+export interface SiteModulesPatch {
+  /** Sparse upsert list keyed by module id; omitted modules keep their current state. */
+  selections?: ModuleSelectionPatch[];
+}
+
+/* ------------------------------------------------------------------ */
+
 export interface SiteModel {
   version: 1;
   layout: LayoutId;
   theme: Theme;
   schemaType: string;
+  modules: SiteModules;
   business: {
     name: string;
     categoryLabel: string;
@@ -157,6 +224,7 @@ export interface SiteModel {
 }
 
 export interface SiteContentPatch {
+  modules?: SiteModulesPatch;
   theme?: Partial<Theme>;
   hero?: Partial<SiteModel["hero"]>;
   trust?: string[];
