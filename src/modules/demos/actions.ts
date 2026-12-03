@@ -7,8 +7,8 @@ import { db } from "@/db";
 import { demoSites } from "@/db/schema";
 import { revalidateTag } from "next/cache";
 import { publishSite, goLiveSite, rollbackSite } from "./service";
-import { applyModulePatch, normalizeModulePatch, normalizeModuleSelections } from "@/templates/modules";
-import type { SiteContentPatch, SiteModulesPatch } from "@/templates/types";
+import { normalizeModulePatch } from "@/templates/modules";
+import type { SiteContentPatch } from "@/templates/types";
 
 async function siteIdForBusiness(businessId: number): Promise<number | null> {
   const [row] = await db.select({ id: demoSites.id }).from(demoSites).where(eq(demoSites.businessId, businessId));
@@ -93,38 +93,6 @@ export async function saveContentPatchAction(siteId: number, patch: SiteContentP
     await db
       .update(demoSites)
       .set({ contentPatch: safePatch, contentVersion: ((await db.select({ v: demoSites.contentVersion }).from(demoSites).where(eq(demoSites.id, siteId)))[0]?.v ?? 0) + 1, updatedAt: new Date() })
-      .where(eq(demoSites.id, siteId));
-    revalidateTag("demos", { expire: 0 });
-    return { ok: true, message: "Saved." };
-  } catch (e) {
-    return { ok: false, message: e instanceof Error ? e.message : "Could not save." };
-  }
-}
-
-export async function saveModulesPatchAction(
-  siteId: number,
-  modulesPatch: SiteModulesPatch,
-): Promise<ActionResult> {
-  try {
-    const safe = normalizeModulePatch(modulesPatch);
-    if (!safe) return { ok: true, message: "No changes." };
-
-    const [row] = await db
-      .select({ contentPatch: demoSites.contentPatch, contentVersion: demoSites.contentVersion })
-      .from(demoSites)
-      .where(eq(demoSites.id, siteId));
-    if (!row) return { ok: false, message: "Site not found." };
-
-    const existing = (row.contentPatch ?? {}) as SiteContentPatch;
-    const mergedModules = applyModulePatch(
-      { selections: normalizeModuleSelections(existing.modules?.selections) },
-      safe,
-    );
-    const nextPatch: SiteContentPatch = { ...existing, modules: mergedModules };
-
-    await db
-      .update(demoSites)
-      .set({ contentPatch: nextPatch, contentVersion: row.contentVersion + 1, updatedAt: new Date() })
       .where(eq(demoSites.id, siteId));
     revalidateTag("demos", { expire: 0 });
     return { ok: true, message: "Saved." };

@@ -229,8 +229,11 @@ html:has(.s-root) { scroll-behavior: smooth; scroll-padding-top: 5rem; }
 .s-module-form label { display: grid; gap: .35rem; font-weight: 600; font-size: .92rem; }
 .s-module-form input, .s-module-form select, .s-module-form textarea { font: inherit; padding: .7rem .85rem; border-radius: calc(var(--s-radius) * .7); border: 1px solid var(--s-line); background: var(--s-bg); color: var(--s-text); width: 100%; }
 .s-module-inline { grid-template-columns: 1fr auto; align-items: end; }
+.s-module-inline [data-module-status] { grid-column: 1 / -1; }
 .s-module-grow { min-width: 0; }
 .s-module-output { display: block; padding: .75rem 1rem; border-radius: calc(var(--s-radius) * .7); background: var(--s-primary-soft); font-weight: 600; }
+.s-module-step { display: grid; gap: .75rem; }
+.s-module-step-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .s-module-chat { display: grid; gap: .6rem; }
 .s-module-chat-bubble { background: var(--s-primary-soft); padding: .75rem 1rem; border-radius: var(--s-radius); max-width: 28rem; }
 .s-module-input { font: inherit; padding: .7rem .85rem; border-radius: calc(var(--s-radius) * .7); border: 1px solid var(--s-line); background: var(--s-bg); color: var(--s-text); width: 100%; }

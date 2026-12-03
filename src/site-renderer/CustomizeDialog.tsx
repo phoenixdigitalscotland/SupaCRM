@@ -29,13 +29,14 @@ type Props = {
   slug: string;
   siteId: number;
   initialModules: SiteModules;
+  token: string;
 };
 
 function csvLabel(key: string): string {
   return key.toLowerCase().includes("price") ? " (key:value, comma separated)" : " (comma separated)";
 }
 
-export default function CustomizeDialog({ slug, siteId, initialModules }: Props) {
+export default function CustomizeDialog({ slug, siteId, initialModules, token }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [logoUrl, setLogoUrl] = useState("");
@@ -108,10 +109,21 @@ export default function CustomizeDialog({ slug, siteId, initialModules }: Props)
     setCoreFeatures((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]));
   }
 
-  function queueModuleSave(patch: SiteModulesPatch) {
-    pendingPatch.current = {
-      selections: [...(pendingPatch.current.selections ?? []), ...(patch.selections ?? [])],
-    };
+  function mergeModulePatches(a: SiteModulesPatch, b: SiteModulesPatch): SiteModulesPatch {
+    const byId = new Map<string, NonNullable<SiteModulesPatch["selections"]>[number]>();
+    for (const selection of [...(a.selections ?? []), ...(b.selections ?? [])]) {
+      const existing = byId.get(selection.id) ?? { id: selection.id };
+      byId.set(selection.id, {
+        ...existing,
+        ...selection,
+        options: selection.options ? { ...(existing.options ?? {}), ...selection.options } : existing.options,
+      });
+    }
+    return { selections: [...byId.values()] };
+  }
+
+  function queueModuleSave(patch: SiteModulesPatch, nextModules: SiteModules) {
+    pendingPatch.current = mergeModulePatches(pendingPatch.current, patch);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     setModuleStatus("Saving...");
     saveTimer.current = setTimeout(async () => {
@@ -122,14 +134,14 @@ export default function CustomizeDialog({ slug, siteId, initialModules }: Props)
         const res = await fetch("/api/site-modules", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ siteId, modules: payload }),
+          body: JSON.stringify({ siteId, slug, token, modules: payload }),
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
           setModuleStatus(data.message || "Could not save modules.");
           return;
         }
-        lastSaved.current = JSON.stringify(modules);
+        lastSaved.current = JSON.stringify(nextModules);
         setModuleStatus("Saved.");
         router.refresh();
       } catch {
@@ -154,7 +166,7 @@ export default function CustomizeDialog({ slug, siteId, initialModules }: Props)
       const next = { selections: nextSelections };
       const serialized = JSON.stringify(next);
       if (serialized !== lastSaved.current) {
-        queueModuleSave({ selections: [{ id: id as any, ...patch }] as any });
+        queueModuleSave({ selections: [{ id: id as any, ...patch }] as any }, next);
       }
       return next;
     });
@@ -361,7 +373,7 @@ export default function CustomizeDialog({ slug, siteId, initialModules }: Props)
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Anything else you'd like?</label>
+                  <label className="block text-sm font-medium text-slate-700">Anything else you&apos;d like?</label>
                   <textarea
                     value={extraRequest}
                     onChange={(e) => setExtraRequest(e.target.value)}

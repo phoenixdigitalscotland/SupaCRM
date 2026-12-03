@@ -82,12 +82,14 @@ function PaymentsModule({ selection }: ModuleRenderProps) {
           {String(o.buttonLabel || "Pay now")}
         </button>
       </div>
-      <p className="s-muted" style={{ fontSize: ".9rem", marginTop: ".5rem" }}>Payment checkout placeholder — enabled in exported PHP module.</p>
+      <p className="s-muted" style={{ fontSize: ".9rem", marginTop: ".5rem" }}>
+        Payment checkout placeholder — no gateway is connected yet.
+      </p>
     </ModuleShell>
   );
 }
 
-function QuoteModule({ selection }: ModuleRenderProps) {
+function QuoteModule({ selection, exportMode }: ModuleRenderProps) {
   const o = selection.options;
   const services = csvList(o.services);
   const quantities = csvList(o.quantities);
@@ -100,11 +102,39 @@ function QuoteModule({ selection }: ModuleRenderProps) {
   const base = num(o.basePrice, 0);
   const perUnit = num(o.pricePerUnit, 0);
   const currency = String(o.currency || "GBP");
-  const id = `quote-${selection.id}`;
+  const outputId = `quote-${selection.id}`;
 
   return (
     <ModuleShell selection={selection} title={String(o.title || "Instant quote")}>
-      <form className="s-module-form" data-quote-form="1" data-base={base} data-per-unit={perUnit} data-currency={currency}>
+      <form
+        className="s-module-form"
+        data-quote-form="1"
+        data-base={base}
+        data-per-unit={perUnit}
+        data-currency={currency}
+        action={exportMode ? "modules/quote-generator/handler.php" : undefined}
+        method={exportMode ? "post" : undefined}
+        onSubmit={exportMode ? undefined : (e) => e.preventDefault()}
+      >
+        {exportMode && (
+          <>
+            <div data-module-status="__QUOTE_STATUS__"></div>
+            <input type="hidden" name="_csrf" value="__CSRF_TOKEN__" />
+            <input type="text" name="website_hp" tabIndex={-1} autoComplete="off" style={{ display: "none" }} />
+          </>
+        )}
+        <label>
+          Your name
+          <input name="name" autoComplete="name" required={exportMode} disabled={!exportMode} />
+        </label>
+        <label>
+          Your email
+          <input name="email" type="email" autoComplete="email" required={exportMode} disabled={!exportMode} />
+        </label>
+        <label>
+          Phone (optional)
+          <input name="phone" type="tel" autoComplete="tel" disabled={!exportMode} />
+        </label>
         <label>
           {String(o.serviceLabel || "Service")}
           <select name="service">
@@ -129,16 +159,20 @@ function QuoteModule({ selection }: ModuleRenderProps) {
             ))}
           </select>
         </label>
-        <button type="button" className="s-btn s-btn-primary" data-quote-calc={id}>
+        <label>
+          Anything else? (optional)
+          <textarea name="details" rows={2} maxLength={2000} disabled={!exportMode} />
+        </label>
+        <button type={exportMode ? "submit" : "button"} className="s-btn s-btn-primary" data-quote-calc={outputId}>
           {String(o.buttonLabel || "Get my quote")}
         </button>
-        <output className="s-module-output" id={id} aria-live="polite">
+        <output className="s-module-output" id={outputId} aria-live="polite">
           Estimated quote: {currency} {base.toFixed(2)}
         </output>
       </form>
       <script
         dangerouslySetInnerHTML={{
-          __html: `(function(){var f=document.currentScript&&document.currentScript.previousElementSibling;if(!f||!f.matches('[data-quote-form]'))return;var btn=f.querySelector('[data-quote-calc]');var out=f.querySelector('output');function calc(){var base=Number(f.dataset.base||0),per=Number(f.dataset.perUnit||0),cur=f.dataset.currency||'GBP';var q=f.querySelector('[name=quantity]');var l=f.querySelector('[name=location]');var qty=Number((q&&q.selectedOptions[0]&&q.selectedOptions[0].dataset.num)||1);var adj=Number((l&&l.selectedOptions[0]&&l.selectedOptions[0].dataset.adjust)||0);var total=base+(per*qty)+adj;if(out)out.textContent='Estimated quote: '+cur+' '+total.toFixed(2);}if(btn)btn.addEventListener('click',calc);f.addEventListener('change',calc);})();`,
+          __html: `(function(){var f=document.currentScript&&document.currentScript.previousElementSibling;if(!f||!f.matches('[data-quote-form]'))return;var btn=f.querySelector('[data-quote-calc]');var out=f.querySelector('output');function calc(){var base=Number(f.dataset.base||0),per=Number(f.dataset.perUnit||0),cur=f.dataset.currency||'GBP';var q=f.querySelector('[name=quantity]');var l=f.querySelector('[name=location]');var qty=Number((q&&q.selectedOptions[0]&&q.selectedOptions[0].dataset.num)||1);var adj=Number((l&&l.selectedOptions[0]&&l.selectedOptions[0].dataset.adjust)||0);var total=base+(per*qty)+adj;if(out)out.textContent='Estimated quote: '+cur+' '+total.toFixed(2);}if(btn)btn.addEventListener('click',calc);f.addEventListener('change',calc);calc();})();`,
         }}
       />
     </ModuleShell>
@@ -155,28 +189,86 @@ function ChatbotModule({ selection }: ModuleRenderProps) {
       <div style={style} className="s-module-chat">
         <div className="s-module-chat-bubble">{String(o.greeting || "Hi! How can we help?")}</div>
         <input type="text" placeholder="Type a message…" disabled className="s-module-input" />
-        <p className="s-muted" style={{ fontSize: ".85rem" }}>Chat placeholder ({position}). Full chatbot wiring added in export module.</p>
+        <p className="s-muted" style={{ fontSize: ".85rem" }}>Chat placeholder ({position}). Chatbot wiring is not enabled yet.</p>
       </div>
     </ModuleShell>
   );
 }
 
-function AdvancedFormsModule({ selection }: ModuleRenderProps) {
+function AdvancedFormsModule({ selection, exportMode }: ModuleRenderProps) {
   const o = selection.options;
   const steps = Math.max(1, Math.min(6, Math.trunc(num(o.steps, 1))));
   const payments = Boolean(o.payments);
+  const submitLabel = String(o.submitLabel || "Send request");
+  const stepNumbers = Array.from({ length: steps }, (_, i) => i);
+
   return (
     <ModuleShell selection={selection} title={String(o.title || "Request a quote")}>
-      <p className="s-muted">{steps} step form{payments ? ` with ${String(o.paymentProvider || "payment")} payment` : ""}.</p>
-      <form className="s-module-form" onSubmit={(e) => e.preventDefault()}>
-        <label>Name<input type="text" name="name" disabled /></label>
-        <label>Email<input type="email" name="email" disabled /></label>
-        <label>Details<textarea name="details" rows={3} disabled /></label>
-        {payments && <p className="s-muted" style={{ fontSize: ".9rem" }}>Payment step placeholder: {String(o.currency || "GBP")} {num(o.amount, 0).toFixed(2)}</p>}
-        <button type="button" className="s-btn s-btn-primary" disabled>
-          {String(o.submitLabel || "Send request")}
-        </button>
+      <p className="s-muted">
+        {steps} step form
+        {payments
+          ? ` with ${String(o.paymentProvider || "none") !== "none" ? String(o.paymentProvider) : "a"} payment step placeholder`
+          : ""}
+        .
+      </p>
+      <form
+        className="s-module-form"
+        data-advanced-form="1"
+        action={exportMode ? "modules/advanced-forms/handler.php" : undefined}
+        method={exportMode ? "post" : undefined}
+        onSubmit={exportMode ? undefined : (e) => e.preventDefault()}
+      >
+        {exportMode && (
+          <>
+            <div data-module-status="__ADVANCED_FORMS_STATUS__"></div>
+            <input type="hidden" name="_csrf" value="__CSRF_TOKEN__" />
+            <input type="text" name="website_hp" tabIndex={-1} autoComplete="off" style={{ display: "none" }} />
+          </>
+        )}
+        <input type="hidden" name="steps" value={steps} />
+        {stepNumbers.map((step) => (
+          <div key={step} data-adv-step={step} hidden={step !== 0} className="s-module-step">
+            <p className="s-muted" style={{ fontSize: ".85rem" }}>Step {step + 1} of {steps}</p>
+            {step === 0 && (
+              <>
+                <label>Your name<input name="name" autoComplete="name" disabled={!exportMode} /></label>
+                <label>Your email<input name="email" type="email" autoComplete="email" disabled={!exportMode} /></label>
+                <label>Phone (optional)<input name="phone" type="tel" autoComplete="tel" disabled={!exportMode} /></label>
+                {steps === 1 && <label>Details<textarea name="details" rows={3} maxLength={5000} disabled={!exportMode} /></label>}
+              </>
+            )}
+            {step === 1 && (
+              <label>Details<textarea name="details" rows={3} maxLength={5000} disabled={!exportMode} /></label>
+            )}
+            {step === 2 && (
+              <>
+                <label>Budget (optional)<input name="budget" disabled={!exportMode} /></label>
+                <label>Preferred date (optional)<input name="preferred_date" type="date" disabled={!exportMode} /></label>
+              </>
+            )}
+            {step >= 3 && (
+              <label>Additional details {step + 1}<textarea name={`notes_${step + 1}`} rows={2} maxLength={2000} disabled={!exportMode} /></label>
+            )}
+          </div>
+        ))}
+        {payments && (
+          <p className="s-muted" style={{ fontSize: ".9rem" }}>
+            Payment step placeholder: {String(o.currency || "GBP")} {num(o.amount, 0).toFixed(2)} — no gateway is connected yet.
+          </p>
+        )}
+        <div className="s-module-step-actions">
+          {steps > 1 && <button type="button" className="s-btn s-btn-ghost" data-adv-prev hidden>Back</button>}
+          {steps > 1 && <button type="button" className="s-btn s-btn-primary" data-adv-next>Next</button>}
+          <button type={exportMode ? "submit" : "button"} className="s-btn s-btn-primary" data-adv-submit hidden={steps > 1} disabled={!exportMode}>
+            {submitLabel}
+          </button>
+        </div>
       </form>
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `(function(){var f=document.currentScript&&document.currentScript.previousElementSibling;if(!f||!f.matches('[data-advanced-form]'))return;var steps=f.querySelectorAll('[data-adv-step]');if(!steps.length)return;var i=0,prev=f.querySelector('[data-adv-prev]'),next=f.querySelector('[data-adv-next]'),submit=f.querySelector('[data-adv-submit]');function render(){for(var n=0;n<steps.length;n++)steps[n].hidden=n!==i;if(prev)prev.hidden=i===0;if(next)next.hidden=i>=steps.length-1;if(submit)submit.hidden=i<steps.length-1;}f.addEventListener('click',function(e){var t=e.target,b=t&&t.closest?t.closest('button'):null;if(!b)return;if(b.hasAttribute('data-adv-next')){i=Math.min(steps.length-1,i+1);render();}else if(b.hasAttribute('data-adv-prev')){i=Math.max(0,i-1);render();}});f.addEventListener('submit',function(e){if(i<steps.length-1){e.preventDefault();i++;render();}});render();})();`,
+        }}
+      />
     </ModuleShell>
   );
 }
@@ -192,7 +284,7 @@ function BlogModule({ selection }: ModuleRenderProps) {
         {Array.from({ length: count }).map((_, i) => (
           <div key={i} className="s-module-post">
             <strong>Sample post {i + 1}</strong>
-            <p className="s-muted">Placeholder content — connect your blog in the exported module.</p>
+            <p className="s-muted">Placeholder content — blog publishing is not enabled yet.</p>
           </div>
         ))}
       </div>
@@ -206,10 +298,17 @@ function NewsletterModule({ selection, exportMode }: ModuleRenderProps) {
     <ModuleShell selection={selection} title={String(o.title || "Newsletter signup")}>
       <form
         className="s-module-form s-module-inline"
-        action={exportMode ? "newsletter.php" : undefined}
+        action={exportMode ? "modules/newsletter/handler.php" : undefined}
         method={exportMode ? "post" : undefined}
         onSubmit={exportMode ? undefined : (e) => e.preventDefault()}
       >
+        {exportMode && (
+          <>
+            <div data-module-status="__NEWSLETTER_STATUS__"></div>
+            <input type="hidden" name="_csrf" value="__CSRF_TOKEN__" />
+            <input type="text" name="website_hp" tabIndex={-1} autoComplete="off" style={{ display: "none" }} />
+          </>
+        )}
         <label className="s-module-grow">
           Email
           <input type="email" name="email" required={exportMode} disabled={!exportMode} placeholder="you@example.com" />
@@ -219,7 +318,7 @@ function NewsletterModule({ selection, exportMode }: ModuleRenderProps) {
         </button>
       </form>
       <p className="s-muted" style={{ fontSize: ".9rem", marginTop: ".5rem" }}>
-        {exportMode ? String(o.successMessage || "Thanks for subscribing.") : "Newsletter placeholder — DB-backed in PHP export."}
+        {exportMode ? String(o.successMessage || "Thanks for subscribing.") : "Newsletter placeholder — DB-backed in the exported site."}
       </p>
     </ModuleShell>
   );

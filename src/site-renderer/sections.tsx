@@ -393,7 +393,7 @@ export function Contact({ m, exportMode = false }: { m: Model; exportMode?: bool
               </div>
             </div>
           </div>
-          {b.email ? (
+          {b.email || exportMode ? (
             <form
               className="s-form s-reveal"
               action={exportMode ? "contact.php" : `mailto:${b.email}`}

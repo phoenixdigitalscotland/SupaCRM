@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { resolvePublicModel } from "@/modules/demos/content";
+import { createDemoModuleToken } from "@/lib/demo-token";
 import { getDemoBySlug, getDemoUrl } from "@/modules/demos/service";
 import { getSettings } from "@/modules/settings/service";
 import Site from "@/site-renderer/Site";
@@ -71,7 +72,14 @@ export default async function DemoSitePage({ params }: Props) {
         agency={{ name: settings.agencyName, email: settings.agencyEmail }}
       />
       <ViewBeacon slug={slug} />
-      {showCustomize && <CustomizeDialog slug={slug} siteId={demo.id} initialModules={model.modules} />}
+      {showCustomize && (
+        <CustomizeDialog
+          slug={slug}
+          siteId={demo.id}
+          initialModules={model.modules}
+          token={createDemoModuleToken(demo.id, slug)}
+        />
+      )}
     </>
   );
 }

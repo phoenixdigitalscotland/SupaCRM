@@ -95,7 +95,7 @@ export default function DemoPanel({
             />
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Demos are hidden from search engines until you publish them. "Go live" creates an immutable snapshot and marks the business as won.
+            Demos are hidden from search engines until you publish them. &quot;Go live&quot; creates an immutable snapshot and marks the business as won.
           </p>
         </div>
       )}
