@@ -114,7 +114,6 @@ function QuoteModule({ selection, exportMode }: ModuleRenderProps) {
         data-currency={currency}
         action={exportMode ? "modules/quote-generator/handler.php" : undefined}
         method={exportMode ? "post" : undefined}
-        onSubmit={exportMode ? undefined : (e) => e.preventDefault()}
       >
         {exportMode && (
           <>
@@ -216,7 +215,6 @@ function AdvancedFormsModule({ selection, exportMode }: ModuleRenderProps) {
         data-advanced-form="1"
         action={exportMode ? "modules/advanced-forms/handler.php" : undefined}
         method={exportMode ? "post" : undefined}
-        onSubmit={exportMode ? undefined : (e) => e.preventDefault()}
       >
         {exportMode && (
           <>
@@ -300,7 +298,6 @@ function NewsletterModule({ selection, exportMode }: ModuleRenderProps) {
         className="s-module-form s-module-inline"
         action={exportMode ? "modules/newsletter/handler.php" : undefined}
         method={exportMode ? "post" : undefined}
-        onSubmit={exportMode ? undefined : (e) => e.preventDefault()}
       >
         {exportMode && (
           <>
