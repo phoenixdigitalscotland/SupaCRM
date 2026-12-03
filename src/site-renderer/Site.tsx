@@ -16,6 +16,7 @@ import {
   Testimonials,
   TrustStrip,
 } from "./sections";
+import { ModulesBand } from "./ModulesBand";
 import { fontsHref, themeStyle } from "./theme";
 
 function isDark(hex: string): boolean {
@@ -106,6 +107,7 @@ export default function Site({
         <Gallery m={m} exportMode={exportMode} />
         <Testimonials m={m} />
         <Faqs m={m} />
+        <ModulesBand m={m} exportMode={exportMode} />
         <CtaBand m={m} />
         <Contact m={m} exportMode={exportMode} />
       </main>

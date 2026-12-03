@@ -71,7 +71,7 @@ export default async function DemoSitePage({ params }: Props) {
         agency={{ name: settings.agencyName, email: settings.agencyEmail }}
       />
       <ViewBeacon slug={slug} />
-      {showCustomize && <CustomizeDialog slug={slug} />}
+      {showCustomize && <CustomizeDialog slug={slug} siteId={demo.id} initialModules={model.modules} />}
     </>
   );
 }

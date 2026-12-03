@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { SiteContentPatch, SiteModel } from "@/templates/types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { SiteContentPatch, SiteModel, SiteModules } from "@/templates/types";
 import { saveContentPatchAction } from "@/modules/demos/actions";
-import { btn, Field, inputCls } from "./ui";
+import { MODULE_CATALOGUE, normalizeModuleSelections } from "@/templates/modules";
+import { Field, inputCls } from "./ui";
 
 const FONTS = ["Inter", "Roboto", "Open Sans", "Lato", "Montserrat", "Poppins", "Playfair Display", "Lora", "Merriweather", "Oswald"];
 
@@ -28,6 +29,10 @@ export default function ContentEditor({
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [error, setError] = useState("");
+  const modules: SiteModules = useMemo(() => {
+    const patchSelections = patch.modules?.selections;
+    return { selections: normalizeModuleSelections(patchSelections ?? model.modules.selections) };
+  }, [patch.modules, model.modules.selections]);
 
   // JSON textarea states
   const [servicesText, setServicesText] = useState(safeJson(initialPatch?.services ?? model.services));
@@ -69,6 +74,44 @@ export default function ContentEditor({
   }
   function setBusiness<K extends keyof NonNullable<SiteContentPatch["business"]>>(k: K, v: string) {
     setPatch((p) => ({ ...p, business: { ...(p.business ?? {}), [k]: v } }));
+  }
+
+  function updateModule(id: string, patchUpdate: { enabled?: boolean; order?: number; options?: Record<string, unknown> }) {
+    setPatch((p) => {
+      const current = normalizeModuleSelections(p.modules?.selections ?? model.modules.selections);
+      const selections = current.map((s) => {
+        if (s.id !== id) return s;
+        const next = { ...s };
+        if (patchUpdate.enabled !== undefined) next.enabled = patchUpdate.enabled;
+        if (patchUpdate.order !== undefined) next.order = patchUpdate.order;
+        if (patchUpdate.options) {
+          const opts = { ...s.options };
+          for (const [k, v] of Object.entries(patchUpdate.options)) {
+            if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") opts[k] = v;
+          }
+          next.options = opts;
+        }
+        return next;
+      });
+      return { ...p, modules: { selections } };
+    });
+  }
+
+  function moveModule(id: string, dir: -1 | 1) {
+    setPatch((p) => {
+      const ordered = normalizeModuleSelections(p.modules?.selections ?? model.modules.selections)
+        .slice()
+        .sort((a, b) => a.order - b.order);
+      const idx = ordered.findIndex((s) => s.id === id);
+      const swap = idx + dir;
+      if (idx < 0 || swap < 0 || swap >= ordered.length) return p;
+      const a = ordered[idx];
+      const b = ordered[swap];
+      const tmp = a.order;
+      a.order = b.order;
+      b.order = tmp;
+      return { ...p, modules: { selections: normalizeModuleSelections(ordered) } };
+    });
   }
 
   return (
@@ -120,6 +163,83 @@ export default function ContentEditor({
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Primary CTA label"><input value={patch.hero?.primaryCta?.label ?? model.hero.primaryCta.label} onChange={(e) => setPatch((p) => ({ ...p, hero: { ...(p.hero ?? {}), primaryCta: { ...(p.hero?.primaryCta ?? model.hero.primaryCta), label: e.target.value } } }))} className={inputCls} /></Field>
           <Field label="Primary CTA href"><input value={patch.hero?.primaryCta?.href ?? model.hero.primaryCta.href} onChange={(e) => setPatch((p) => ({ ...p, hero: { ...(p.hero ?? {}), primaryCta: { ...(p.hero?.primaryCta ?? model.hero.primaryCta), href: e.target.value } } }))} className={inputCls} /></Field>
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-lg border border-slate-200 p-4">
+        <h3 className="font-semibold text-slate-900">Add-on modules</h3>
+        <p className="text-xs text-slate-500">Enable, reorder, and configure add-on modules. Core sections remain fixed.</p>
+        <div className="space-y-3">
+          {modules.selections
+            .slice()
+            .sort((a, b) => a.order - b.order)
+            .map((selection, idx, arr) => {
+              const def = MODULE_CATALOGUE.find((m) => m.id === selection.id);
+              if (!def) return null;
+              return (
+                <div key={selection.id} className="rounded-md border border-slate-200 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="flex items-center gap-2 text-sm font-medium">
+                      <input
+                        type="checkbox"
+                        checked={selection.enabled}
+                        onChange={(e) => updateModule(selection.id, { enabled: e.target.checked })}
+                      />
+                      <span>{def.icon} {def.label}</span>
+                    </label>
+                    <div className="flex gap-1">
+                      <button type="button" className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40" disabled={idx === 0} onClick={() => moveModule(selection.id, -1)}>Up</button>
+                      <button type="button" className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40" disabled={idx === arr.length - 1} onClick={() => moveModule(selection.id, 1)}>Down</button>
+                    </div>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">{def.description}</p>
+                  {selection.enabled && (
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {def.options.map((opt) => {
+                        const value = selection.options[opt.key] ?? opt.default;
+                        if (opt.type === "boolean") {
+                          return (
+                            <label key={opt.key} className="flex items-center gap-2 text-xs">
+                              <input type="checkbox" checked={Boolean(value)} onChange={(e) => updateModule(selection.id, { options: { [opt.key]: e.target.checked } })} />
+                              {opt.label}
+                            </label>
+                          );
+                        }
+                        if (opt.type === "select") {
+                          return (
+                            <label key={opt.key} className="block text-xs">
+                              <span className="mb-1 block text-slate-600">{opt.label}</span>
+                              <select value={String(value)} onChange={(e) => updateModule(selection.id, { options: { [opt.key]: e.target.value } })} className={inputCls}>
+                                {(opt.choices ?? []).map((c) => <option key={c} value={c}>{c}</option>)}
+                              </select>
+                            </label>
+                          );
+                        }
+                        if (opt.type === "number") {
+                          return (
+                            <label key={opt.key} className="block text-xs">
+                              <span className="mb-1 block text-slate-600">{opt.label}</span>
+                              <input type="number" value={Number(value)} min={opt.min} max={opt.max} onChange={(e) => updateModule(selection.id, { options: { [opt.key]: Number(e.target.value) } })} className={inputCls} />
+                            </label>
+                          );
+                        }
+                        const isLong = opt.type === "textarea" || opt.type === "csv";
+                        return (
+                          <label key={opt.key} className={`block text-xs ${isLong ? "sm:col-span-2" : ""}`}>
+                            <span className="mb-1 block text-slate-600">{opt.label}</span>
+                            {isLong ? (
+                              <textarea rows={2} value={String(value)} maxLength={opt.maxLength} onChange={(e) => updateModule(selection.id, { options: { [opt.key]: e.target.value } })} className={inputCls} />
+                            ) : (
+                              <input type="text" value={String(value)} maxLength={opt.maxLength} onChange={(e) => updateModule(selection.id, { options: { [opt.key]: e.target.value } })} className={inputCls} />
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
         </div>
       </section>
 
