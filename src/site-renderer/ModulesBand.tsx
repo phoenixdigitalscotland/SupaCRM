@@ -28,20 +28,18 @@ function ModuleShell({
 }) {
   const def = getModuleDefinition(selection.id);
   return (
-    <article className="s-card s-module-card s-reveal" id={`module-${selection.id}`}>
-      <div className="s-module-head">
+    <div className="s-module-shell">
+      <div className="s-head s-head-center s-reveal">
         <span className="s-icon" aria-hidden="true">
           {def.icon}
         </span>
-        <div>
-          <p className="s-eyebrow" style={{ marginBottom: ".35rem" }}>
-            Add-on
-          </p>
-          <h3 className="s-h3">{title || def.label}</h3>
-        </div>
+        <span className="s-eyebrow" style={{ marginBottom: 0 }}>
+          Add-on
+        </span>
+        <h2 className="s-h2">{title || def.label}</h2>
       </div>
-      <div className="s-module-body">{children}</div>
-    </article>
+      <div className="s-module-body s-reveal">{children}</div>
+    </div>
   );
 }
 
@@ -339,21 +337,24 @@ export function ModulesBand({ m, exportMode = false }: { m: Model; exportMode?: 
   if (!enabled.length) return null;
 
   return (
-    <section id="modules" className="s-section s-alt s-modules-band">
-      <div className="s-container">
-        <div className="s-head s-reveal s-head-center">
-          <span className="s-eyebrow" style={{ marginBottom: 0 }}>Add-ons</span>
-          <h2 className="s-h2">Extra features</h2>
-          <p className="s-lead">Optional features selected for this site.</p>
-        </div>
-        <div className="s-modules-grid">
-          {enabled.map((selection) => {
-            const Renderer = RENDERERS[selection.id];
-            if (!Renderer) return null;
-            return <Renderer key={selection.id} m={m} selection={selection} exportMode={exportMode} />;
-          })}
-        </div>
-      </div>
-    </section>
+    <>
+      {enabled.map((selection, index) => {
+        const Renderer = RENDERERS[selection.id];
+        if (!Renderer) return null;
+        const def = getModuleDefinition(selection.id);
+        return (
+          <section
+            key={selection.id}
+            id={`module-${selection.id}`}
+            className={`s-section s-module-section${index % 2 === 0 ? " s-alt" : ""}`}
+            aria-label={def.label}
+          >
+            <div className="s-container">
+              <Renderer m={m} selection={selection} exportMode={exportMode} />
+            </div>
+          </section>
+        );
+      })}
+    </>
   );
 }

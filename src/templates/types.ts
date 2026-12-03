@@ -119,8 +119,8 @@ export interface ResolvedTemplate extends TemplateDefinition {
 /**
  * Add-on module contract.
  *
- * Core sections are fixed in every template. Enabled add-ons render together in
- * one ordered band before the CTA/contact area. Module options are limited to
+ * Core sections are fixed in every template. Enabled add-ons each render as
+ * their own ordered section before the CTA/contact area. Module options are limited to
  * simple typed fields so they can be sanitized and passed to PHP exports safely.
  */
 export type ModuleId =

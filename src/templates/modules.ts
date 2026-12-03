@@ -13,8 +13,8 @@ import type {
  * Add-on catalogue. Core sections (hero, services, about, gallery, contact) are
  * fixed in every template and are intentionally not part of this catalogue.
  *
- * Enabled modules render together in one ordered band before the CTA/contact
- * area. Module options are deliberately simple typed fields: text, number,
+ * Enabled modules each render as their own page section, in order, before the
+ * CTA/contact area. Module options are deliberately simple typed fields: text, number,
  * boolean, select and comma-separated lists. No arbitrary JSON is accepted.
  */
 
