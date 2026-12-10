@@ -62,9 +62,13 @@ function sanitizePatch(input: unknown): SiteContentPatch {
   const theme = obj(src.theme);
   if (theme) {
     out.theme = {};
-    for (const k of ["primary","onPrimary","accent","bg","surface","text","muted","headingFont","bodyFont","radius"] as const) {
+    for (const k of ["primary","onPrimary","accent","bg","surface","text","muted","headingFont","bodyFont","radius","customFontName"] as const) {
       const v = str(theme[k], 120);
       if (v !== undefined) (out.theme as any)[k] = v;
+    }
+    const customFontData = str(theme.customFontData, 2_000_000);
+    if (customFontData && /^data:font\/(woff2|woff|ttf|otf);base64,[A-Za-z0-9+/=\r\n]+$/.test(customFontData)) {
+      (out.theme as any).customFontData = customFontData;
     }
   }
   const hero = obj(src.hero);

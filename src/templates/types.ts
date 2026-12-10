@@ -27,6 +27,9 @@ export interface Theme {
   headingFont: string;
   bodyFont: string;
   radius: "sm" | "md" | "lg" | "xl";
+  /** Optional custom uploaded font (data URL). Used when heading/body font is "Custom". */
+  customFontName?: string;
+  customFontData?: string;
 }
 
 export interface CategoryDef {

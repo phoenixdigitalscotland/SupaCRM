@@ -33,6 +33,10 @@ function rateLimited(ip: string, siteId: number): boolean {
 
 export async function POST(req: Request) {
   try {
+    const contentLength = Number(req.headers.get("content-length") || "0");
+    if (Number.isFinite(contentLength) && contentLength > 100_000) {
+      return NextResponse.json({ ok: false, message: "Request too large." }, { status: 413 });
+    }
     const body = (await req.json()) as {
       siteId?: number;
       slug?: string;

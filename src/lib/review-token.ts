@@ -10,13 +10,12 @@ export interface ReviewTokenPayload {
 }
 
 function reviewSecret(): string {
-  const value =
-    process.env.REVIEW_TOKEN_SECRET ??
-    process.env.DEMO_MODULES_SECRET ??
-    process.env.CRON_SECRET ??
-    (process.env.NODE_ENV === "production" ? "" : "local-dev-review-secret");
-  if (!value) throw new Error("REVIEW_TOKEN_SECRET must be set in production");
-  return value;
+  const explicit = process.env.REVIEW_TOKEN_SECRET;
+  if (explicit) return explicit;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("REVIEW_TOKEN_SECRET must be set in production");
+  }
+  return process.env.DEMO_MODULES_SECRET ?? process.env.CRON_SECRET ?? "local-dev-review-secret";
 }
 
 function sign(payload: string): string {

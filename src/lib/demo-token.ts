@@ -3,12 +3,12 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7;
 
 function demoSecret(): string {
-  const value =
-    process.env.DEMO_MODULES_SECRET ??
-    process.env.CRON_SECRET ??
-    (process.env.NODE_ENV === "production" ? "" : "local-dev-demo-modules-secret");
-  if (!value) throw new Error("DEMO_MODULES_SECRET must be set in production");
-  return value;
+  const explicit = process.env.DEMO_MODULES_SECRET;
+  if (explicit) return explicit;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("DEMO_MODULES_SECRET must be set in production");
+  }
+  return process.env.CRON_SECRET ?? "local-dev-demo-modules-secret";
 }
 
 function sign(payload: string): string {

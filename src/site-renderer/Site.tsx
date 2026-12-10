@@ -75,6 +75,19 @@ export function buildJsonLd(m: SiteModel, url: string) {
 
 const safeJson = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
 
+function customFontCss(m: SiteModel): string {
+  const name = (m.theme.customFontName || "").replace(/['"\\]/g, "").trim();
+  const data = m.theme.customFontData || "";
+  if (!name || !data) return "";
+  const isData = data.startsWith("data:font/");
+  const isAsset = data.startsWith("assets/fonts/");
+  if (!isData && !isAsset) return "";
+  const fmt = (isData ? data : data.toLowerCase()).includes("woff2") ? "woff2"
+    : (isData ? data : data.toLowerCase()).includes(".woff") || (isData && (data.startsWith("data:font/woff;") || data.startsWith("data:font/woff;base64"))) ? "woff"
+    : (isData ? data : data.toLowerCase()).includes("otf") ? "opentype" : "truetype";
+  return `@font-face{font-family:'${name}';src:url('${data}') format('${fmt}');font-display:swap;}`;
+}
+
 export default function Site({
   model: m,
   status,
@@ -98,6 +111,7 @@ export default function Site({
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <link rel="preconnect" href="https://images.pexels.com" crossOrigin="anonymous" />
       <link rel="stylesheet" href={fontsHref(m.theme)} />
+      {customFontCss(m) ? <style dangerouslySetInnerHTML={{ __html: customFontCss(m) }} /> : null}
       <a className="s-skip" href="#main">Skip to content</a>
       {showDemoBar && status === "demo" && <DemoBar m={m} agency={agency} exportMode={exportMode} />}
       <Header m={m} />

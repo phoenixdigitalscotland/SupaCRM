@@ -1,13 +1,27 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { adminMisconfiguredResponse, adminUnauthorizedResponse, getAdminPassword, isAdminAuthorized } from "@/lib/admin-auth";
 
 /**
  * 1. Subdomain hosting — when SITES_ROOT_DOMAIN is set (e.g. "demos.example.com" with a
  *    wildcard DNS record), `acme-plumbing-x7k2.demos.example.com` is served from
- *    /sites/acme-plumbing-x7k2. Each generated demo therefore feels like its own site.
- * 2. Optional CRM protection — when ADMIN_PASSWORD is set, the CRM requires HTTP Basic auth
- *    (any username). Hosted demo sites and the health check always stay public.
+ *    /sites/acme-plumbing-x7k2.
+ * 2. CRM protection — HTTP Basic auth (any username) when ADMIN_PASSWORD is set.
+ *    In production, ADMIN_PASSWORD is required for non-public routes (fail closed).
  */
+function isPublicPath(pathname: string): boolean {
+  return (
+    pathname.startsWith("/sites/") ||
+    pathname.startsWith("/api/sites/") ||
+    pathname.startsWith("/review/") ||
+    pathname.startsWith("/api/review/") ||
+    pathname === "/api/site-modules" ||
+    pathname === "/api/site-theme" ||
+    pathname === "/api/customize" ||
+    pathname === "/api/health" ||
+    pathname === "/api/cron/followups"
+  );
+}
+
 export function proxy(req: NextRequest) {
   const root = process.env.SITES_ROOT_DOMAIN?.replace(/^\.+/, "").toLowerCase();
   const host = (req.headers.get("host") ?? "").split(":")[0].toLowerCase();
@@ -21,38 +35,22 @@ export function proxy(req: NextRequest) {
       url.pathname = `/sites/${slug}${pathname === "/" ? "" : pathname}`;
       return NextResponse.rewrite(url);
     }
-    // Unknown/invalid subdomain: don't rewrite; fall through to 404-ish handling.
     if (slug && slug !== "www") return new NextResponse("Not found", { status: 404 });
   }
 
-  const password = process.env.ADMIN_PASSWORD;
-  const isPublic =
-    pathname.startsWith("/sites/") ||
-    pathname.startsWith("/api/sites/") ||
-    pathname.startsWith("/review/") ||
-    pathname.startsWith("/api/review/") ||
-    pathname === "/api/health";
-  if (!password || isPublic) return NextResponse.next();
+  if (isPublicPath(pathname)) return NextResponse.next();
 
-  const auth = req.headers.get("authorization") ?? "";
-  if (auth.startsWith("Basic ")) {
-    try {
-      const decoded = atob(auth.slice(6));
-      const provided = decoded.slice(decoded.indexOf(":") + 1);
-      if (
-        provided.length === password.length &&
-        timingSafeEqual(Buffer.from(provided), Buffer.from(password))
-      ) {
-        return NextResponse.next();
-      }
-    } catch {
-      /* fall through */
-    }
+  const password = getAdminPassword();
+  if (!password) {
+    if (process.env.NODE_ENV === "production") return adminMisconfiguredResponse();
+    return NextResponse.next(); // local dev convenience
   }
-  return new NextResponse("Authentication required", {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="SiteReach CRM"' },
-  });
+
+  if (!isAdminAuthorized(req.headers.get("authorization"))) {
+    return adminUnauthorizedResponse();
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {

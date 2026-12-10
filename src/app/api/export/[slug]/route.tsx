@@ -9,6 +9,7 @@ import { getDemoBySlug } from "@/modules/demos/service";
 import { resolvePublicModel } from "@/modules/demos/content";
 import { getModuleDefinition } from "@/templates/modules";
 import { getSettings } from "@/modules/settings/service";
+import { adminMisconfiguredResponse, adminUnauthorizedResponse, isAdminAuthorized } from "@/lib/admin-auth";
 import Site from "@/site-renderer/Site";
 
 export const dynamic = "force-dynamic";
@@ -256,6 +257,8 @@ function site_module_mail(string $subject, string $body, string $replyTo = ''): 
   if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) return;
   $host = preg_replace('/[^a-zA-Z0-9.-]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost')) ?: 'localhost';
   $eol = chr(13) . chr(10);
+  $subject = str_replace(["\r", "\n"], '', $subject);
+  $replyTo = str_replace(["\r", "\n"], '', trim($replyTo));
   $headers = 'From: noreply@' . $host . $eol;
   if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
     $headers .= 'Reply-To: ' . $replyTo . $eol;
@@ -588,6 +591,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
     return NextResponse.json({ ok: false, message: "Invalid slug" }, { status: 400 });
   }
 
+  if (process.env.NODE_ENV === "production" && !process.env.ADMIN_PASSWORD) {
+    return adminMisconfiguredResponse();
+  }
+  if (!isAdminAuthorized(req.headers.get("authorization"))) {
+    return adminUnauthorizedResponse();
+  }
+
   const url = new URL(req.url);
   const bundleImages = url.searchParams.get("bundleImages") === "1";
 
@@ -599,12 +609,35 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
   const model = resolvePublicModel(demo);
   const settings = await getSettings();
 
+  // Package uploaded custom font as a real asset for export (and avoid huge data URL in HTML).
+  let exportedFontPath = "";
+  let exportedFontData = model.theme.customFontData || "";
+  let exportedFontMime = "";
+  if (exportedFontData.startsWith("data:font/")) {
+    const m = /^data:(font\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\r\n]+)$/.exec(exportedFontData);
+    if (m) {
+      exportedFontMime = m[1].toLowerCase();
+      const ext = exportedFontMime.includes("woff2") ? "woff2" : exportedFontMime.includes("woff") ? "woff" : exportedFontMime.includes("otf") ? "otf" : "ttf";
+      const safeName = (model.theme.customFontName || "custom-font").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "custom-font";
+      exportedFontPath = `assets/fonts/${safeName}.${ext}`;
+      try {
+        zip.file(exportedFontPath, Buffer.from(m[2].replace(/\s+/g, ""), "base64"));
+      } catch {
+        exportedFontPath = "";
+      }
+    }
+  }
+
   const envBase = process.env.PUBLIC_BASE_URL?.replace(/\/+$/, "") || "https://example.com";
   const publicBase = safeBaseUrl(url.searchParams.get("baseUrl"), envBase);
   const canonicalUrl = `${publicBase}/`;
 
+  const modelForExport = exportedFontPath
+    ? { ...model, theme: { ...model.theme, customFontData: exportedFontPath } }
+    : model;
+
   const html = await renderToStaticMarkup(
-    <Site model={model} status="published" url={canonicalUrl} agency={{ name: settings.agencyName || "Your Agency", email: settings.agencyEmail || "", website: settings.agencyWebsite || "" }} renderMode="export" />,
+    <Site model={modelForExport} status="published" url={canonicalUrl} agency={{ name: settings.agencyName || "Your Agency", email: settings.agencyEmail || "", website: settings.agencyWebsite || "" }} renderMode="export" />,
   );
 
   // Read site.css
@@ -766,7 +799,9 @@ try {
 $cfg = site_config();
 $to = (string)($cfg['mail_to'] ?? '');
 if ($to === '') $to = ${phpString(model.business.email || "you@example.com")};
-$subject = 'New contact from website';
+$subject = str_replace(["
+","
+"], '', 'New contact from website');
 $body = "Name: $name\\nEmail: " . $email . "\\nMessage:\\n$message";
 $host = preg_replace('/[^a-zA-Z0-9.-]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
 $from = 'noreply@' . ($host ?: 'localhost');
@@ -895,6 +930,12 @@ function module_status(string $module, string $status): string {
       'ratelimited' => ['err', 'Too many requests. Please try again later.'],
       'dberror' => ['err', 'Your request could not be saved right now. Please try again later.'],
     ],
+    'booking' => [
+      'sent' => ['ok', 'Thanks — your booking request has been received.'],
+      'error' => ['err', 'Please check your details and try again.'],
+      'ratelimited' => ['err', 'Too many booking requests. Please try again later.'],
+      'dberror' => ['err', 'Your booking request could not be saved right now. Please try again later.'],
+    ],
   ];
   $module = preg_replace('/[^a-z-]/', '', $module);
   $status = preg_replace('/[^a-z]/', '', $status);
@@ -943,6 +984,9 @@ ${viewsBeacon}
 </body>
 </html>`;
   zip.file("index.php", indexPhp);
+
+  // avoid embedding huge data URL twice when a font asset was packaged
+  zip.file("site.json", JSON.stringify({ ...modelForExport, exportedAt: new Date().toISOString() }, null, 2));
 
   const content = await zip.generateAsync({ type: "nodebuffer" });
   return new NextResponse(new Uint8Array(content), {

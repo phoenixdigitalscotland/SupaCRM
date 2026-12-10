@@ -215,6 +215,32 @@ export default function CustomizeDialog({ slug, siteId, initialModules, token }:
     });
   }
 
+  async function saveThemeToSite(): Promise<boolean> {
+    const theme: Record<string, string> = {};
+    if (primaryColor) theme.primary = primaryColor;
+    if (accentColor) theme.accent = accentColor;
+    if (resolvedHeadingFont) theme.headingFont = resolvedHeadingFont;
+    if (resolvedBodyFont) theme.bodyFont = resolvedBodyFont;
+    const usesCustom = headingFont === "__custom__" || bodyFont === "__custom__";
+    if (usesCustom) {
+      if (!customFontData || !customFontName || !customFontLicense) return false;
+      theme.customFontName = customFontName;
+      theme.customFontData = customFontData;
+    }
+    if (Object.keys(theme).length === 0) return true;
+    try {
+      const res = await fetch("/api/site-theme", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId, slug, token, theme }),
+      });
+      const data = await res.json();
+      return Boolean(res.ok && data.ok);
+    } catch {
+      return false;
+    }
+  }
+
   async function submitRequest(mode: "request" | "ready_for_content") {
     const usesCustom = headingFont === "__custom__" || bodyFont === "__custom__";
     if (usesCustom) {
@@ -230,6 +256,12 @@ export default function CustomizeDialog({ slug, siteId, initialModules, token }:
     setSubmitting(true);
     setStatus("");
     try {
+      const themeSaved = await saveThemeToSite();
+      if (!themeSaved) {
+        setStatus("Could not save theme/font changes. Please try again.");
+        setSubmitting(false);
+        return;
+      }
       const selectedModules = modules.selections.filter((s) => s.enabled).map((s) => s.id);
       const finalExtra = mode === "ready_for_content"
         ? `${extraRequest.trim() ? extraRequest.trim() + "\n\n" : ""}[Client action] I’m happy with the design and ready to move onto content customisation.`
