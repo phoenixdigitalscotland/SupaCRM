@@ -118,35 +118,30 @@ Minimum local config:
 DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/app_db
 PUBLIC_BASE_URL=http://localhost:3000
 
-# Use real random secrets outside local development
-CRON_SECRET=change-me
-DEMO_MODULES_SECRET=change-me-too
-REVIEW_TOKEN_SECRET=change-me-three
+# Recommended locally, REQUIRED in production
+ADMIN_PASSWORD=replace-with-strong-password
+CRON_SECRET=replace-with-random-secret
+DEMO_MODULES_SECRET=replace-with-random-secret
+REVIEW_TOKEN_SECRET=replace-with-random-secret
 ```
 
 For full-capacity local/production setup, also configure SMTP, agency details, base URL, auth, and follow-up settings (see [Environment variables](#environment-variables)).
 
-### 4. Push the database schema
+### 4. Create database tables
 
-This project uses Drizzle schema push (no committed migration files).
-
-`drizzle.config.json` currently contains a local default DB URL. Make sure it points at the same database as `DATABASE_URL` before pushing:
-
-```json
-{
-  "dialect": "postgresql",
-  "schema": "./src/db/schema.ts",
-  "dbCredentials": {
-    "url": "postgresql://postgres:postgres@127.0.0.1:5432/app_db"
-  }
-}
-```
-
-Then run:
+Use Drizzle migrations (recommended):
 
 ```bash
-npx drizzle-kit push
+npm run db:migrate
 ```
+
+For quick local-only prototyping you can still use:
+
+```bash
+npm run db:push
+```
+
+Do **not** use `db:push` for production deploys.
 
 This creates/updates tables such as `businesses`, `demo_sites`, `site_reviews`, `email_logs`, `customization_requests`, `site_versions`, `settings`, etc. Built-in template categories are seeded lazily on first use.
 
@@ -500,6 +495,86 @@ Example crontab (daily 09:00):
 For multi-instance production, consider shared rate limiting and durable view flushing/analytics.
 
 ---
+
+## Production / VPS deployment (Docker)
+
+Configured for: `https://yoursite.phoenixdigitalscotland.co.uk` (internal agency use).
+
+Included:
+- `Dockerfile` (multi-stage, Next standalone)
+- `docker-compose.prod.yml` (app + Postgres + persistent volume)
+- `drizzle/` SQL migrations + `src/db/migrate.mjs`
+
+### Required production env vars (`.env.production`, do not commit)
+
+```env
+NODE_ENV=production
+PUBLIC_BASE_URL=https://yoursite.phoenixdigitalscotland.co.uk
+
+# REQUIRED (fail-closed in production)
+ADMIN_PASSWORD=replace-with-very-strong-password
+CRON_SECRET=replace-with-random-secret
+DEMO_MODULES_SECRET=replace-with-random-secret
+REVIEW_TOKEN_SECRET=replace-with-random-secret
+
+# App DB connection (db = compose service name)
+DATABASE_URL=postgresql://postgres:replace-with-db-password@db:5432/app_db
+DATABASE_POOL_MAX=25
+DATABASE_POOL_MIN=2
+
+# Postgres container
+POSTGRES_DB=app_db
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=replace-with-db-password
+
+# Optional
+SITES_ROOT_DOMAIN=
+
+# SMTP / agency defaults (can also be set in CRM Settings UI)
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASS=
+SMTP_SECURE=false
+MAIL_FROM="Phoenix Digital <hello@phoenixdigitalscotland.co.uk>"
+AGENCY_NAME="Phoenix Digital"
+AGENCY_EMAIL=hello@phoenixdigitalscotland.co.uk
+AGENCY_PHONE=
+AGENCY_WEBSITE=https://phoenixdigitalscotland.co.uk
+```
+
+### Deploy steps
+
+1. Point DNS for `yoursite.phoenixdigitalscotland.co.uk` to the VPS.
+2. Install Docker + Docker Compose plugin.
+3. Copy repo to server and create `.env.production`.
+4. Start:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+```
+
+5. Migrations run automatically on container start (`node src/db/migrate.mjs && node server.js`).
+6. Put Nginx/Caddy/Traefik in front with HTTPS and proxy to `http://127.0.0.1:3000`.
+7. Verify:
+   - `GET /api/health` returns `{ "ok": true }`
+   - CRM asks for Basic Auth
+   - Demo/review/customize public flows work
+   - `/api/export/[slug]` requires auth
+
+### Follow-up cron
+
+```cron
+0 9 * * * curl -fsS -H "Authorization: Bearer YOUR_CRON_SECRET" https://yoursite.phoenixdigitalscotland.co.uk/api/cron/followups >> /var/log/supacrm-cron.log 2>&1
+```
+
+### Backups
+
+Nightly `pg_dump` + off-VPS copy; test restores periodically.
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production exec -T db pg_dump -U postgres app_db > /backups/supacrm-$(date +%F).sql
+```
 
 ## Troubleshooting
 
