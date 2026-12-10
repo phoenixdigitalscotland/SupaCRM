@@ -347,6 +347,73 @@ site_module_redirect('quote', 'sent');
 `;
 }
 
+function bookingHandlerPhpSource(): string {
+  return `<?php
+declare(strict_types=1);
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); exit; }
+require_once dirname(__DIR__, 2) . '/includes/db.php';
+require_once dirname(__DIR__, 2) . '/includes/security.php';
+require_once dirname(__DIR__, 2) . '/includes/modules.php';
+
+site_session_start();
+if (!csrf_verify(isset($_POST['_csrf']) ? (string)$_POST['_csrf'] : null)) {
+  site_module_redirect('booking', 'error');
+}
+$ip = site_module_client_ip();
+if (!rate_limit('booking_' . $ip, 8, 3600)) {
+  site_module_redirect('booking', 'ratelimited');
+}
+if (trim(site_module_post('website_hp')) !== '') {
+  site_module_redirect('booking', 'error');
+}
+
+$name = site_module_clean(site_module_post('name'), 120);
+$email = filter_var(trim(site_module_post('email')), FILTER_VALIDATE_EMAIL);
+$phone = site_module_clean(site_module_post('phone'), 60);
+$notes = site_module_clean(site_module_post('notes'), 1200);
+$dateMode = site_module_post('date_mode') === 'range' ? 'range' : 'single';
+$dateStart = site_module_clean(site_module_post('date_start'), 20);
+$dateEnd = site_module_clean(site_module_post('date_end'), 20);
+if ($dateMode === 'single') $dateEnd = '';
+if ($dateMode === 'range' && $dateEnd === '') $dateEnd = $dateStart;
+
+$validDate = static function (string $v): bool {
+  if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) return false;
+  $dt = DateTimeImmutable::createFromFormat('Y-m-d', $v);
+  return $dt !== false && $dt->format('Y-m-d') === $v;
+};
+if ($name === '' || $email === false || !$validDate($dateStart) || ($dateEnd !== '' && !$validDate($dateEnd))) {
+  site_module_redirect('booking', 'error');
+}
+if ($dateEnd !== '' && $dateEnd < $dateStart) {
+  $tmp = $dateStart; $dateStart = $dateEnd; $dateEnd = $tmp;
+}
+
+try {
+  $pdo = site_pdo();
+  $stmt = $pdo->prepare('INSERT INTO ' . site_table('booking_requests') . ' (name, email, phone, notes, date_mode, date_start, date_end, ip_address, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+  $stmt->execute([
+    $name,
+    (string)$email,
+    $phone,
+    $notes,
+    $dateMode,
+    $dateStart,
+    $dateEnd !== '' ? $dateEnd : null,
+    substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 64),
+    substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
+  ]);
+} catch (Throwable $e) {
+  site_module_redirect('booking', 'dberror');
+}
+
+$when = $dateMode === 'range' && $dateEnd !== '' && $dateEnd !== $dateStart ? ($dateStart . ' to ' . $dateEnd) : $dateStart;
+$body = "Name: {$name}\\nEmail: {$email}\\nPhone: {$phone}\\nRequested date: {$when}\\nMode: {$dateMode}\\nNotes:\\n{$notes}";
+site_module_mail('New booking request from website', $body, (string)$email);
+site_module_redirect('booking', 'sent');
+`;
+}
+
 function newsletterHandlerPhpSource(): string {
   return `<?php
 declare(strict_types=1);
@@ -497,6 +564,20 @@ CREATE TABLE IF NOT EXISTS site_advanced_form_submissions (
   user_agent VARCHAR(255) NOT NULL DEFAULT '',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS site_booking_requests (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  phone VARCHAR(64) NOT NULL DEFAULT '',
+  notes TEXT NOT NULL,
+  date_mode VARCHAR(16) NOT NULL DEFAULT 'single',
+  date_start DATE NOT NULL,
+  date_end DATE NULL,
+  ip_address VARCHAR(64) NOT NULL DEFAULT '',
+  user_agent VARCHAR(255) NOT NULL DEFAULT '',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 `;
 }
 
@@ -625,6 +706,8 @@ return [
       zip.file("modules/newsletter/handler.php", newsletterHandlerPhpSource());
     } else if (selection.id === "advanced-forms") {
       zip.file("modules/advanced-forms/handler.php", advancedFormsHandlerPhpSource());
+    } else if (selection.id === "booking") {
+      zip.file("modules/booking/handler.php", bookingHandlerPhpSource());
     } else {
       zip.file(
         `modules/${selection.id}/README.txt`,
@@ -825,6 +908,7 @@ $moduleStatusPlaceholders = [
   '<div data-module-status="__QUOTE_STATUS__"></div>' => module_status('quote', site_query_string('quote')),
   '<div data-module-status="__NEWSLETTER_STATUS__"></div>' => module_status('newsletter', site_query_string('newsletter')),
   '<div data-module-status="__ADVANCED_FORMS_STATUS__"></div>' => module_status('advanced-forms', site_query_string('advanced-forms')),
+  '<p class="s-form-status" data-booking-status aria-live="polite"></p>' => str_replace('data-booking-status', 'data-booking-status data-module-status="booking"', module_status('booking', site_query_string('booking'))),
 ];
 foreach ($moduleStatusPlaceholders as $placeholder => $statusHtml) {
   $replacement = $statusHtml === '' ? '' : '<div data-module-status>' . $statusHtml . '</div>';

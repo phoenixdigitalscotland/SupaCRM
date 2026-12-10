@@ -56,7 +56,7 @@ export default function CustomizeDialog({ slug, siteId, initialModules, token }:
   const pendingPatch = useRef<SiteModulesPatch>({ selections: [] });
   const lastSaved = useRef(JSON.stringify(initialModules));
 
-  const moduleDefs = useMemo(() => MODULE_CATALOGUE, []);
+  const moduleDefs = useMemo(() => MODULE_CATALOGUE.filter((m) => !m.hidden), []);
 
   function handleFile(file: File | null) {
     if (!file) return;

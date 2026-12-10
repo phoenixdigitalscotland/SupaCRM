@@ -3,6 +3,7 @@ import { getReviewSiteByToken } from "@/modules/reviews/service";
 import { getDemoUrl } from "@/modules/demos/service";
 import { getSettings } from "@/modules/settings/service";
 import Site from "@/site-renderer/Site";
+import ModulesEnhancer from "@/site-renderer/ModulesEnhancer";
 import ReviewBar from "@/components/ReviewBar";
 
 export const dynamic = "force-dynamic";

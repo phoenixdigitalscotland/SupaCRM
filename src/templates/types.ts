@@ -153,6 +153,8 @@ export interface ModuleDefinition {
   description: string;
   icon: string;
   defaultEnabled: boolean;
+  /** When true, module is kept for compatibility but hidden from add-on pickers. */
+  hidden?: boolean;
   options: ModuleOptionDefinition[];
 }
 

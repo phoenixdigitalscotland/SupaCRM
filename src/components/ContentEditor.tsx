@@ -175,7 +175,7 @@ export default function ContentEditor({
             .sort((a, b) => a.order - b.order)
             .map((selection, idx, arr) => {
               const def = MODULE_CATALOGUE.find((m) => m.id === selection.id);
-              if (!def) return null;
+              if (!def || def.hidden) return null;
               return (
                 <div key={selection.id} className="rounded-md border border-slate-200 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">

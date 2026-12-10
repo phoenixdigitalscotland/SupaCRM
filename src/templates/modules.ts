@@ -67,22 +67,26 @@ export const MODULE_CATALOGUE: readonly ModuleDefinition[] = [
   {
     id: "booking",
     label: "Booking system",
-    description: "Let visitors choose a time slot or follow a booking link.",
-    icon: "📅",
+    description: "Let visitors choose a date (or range) and send a booking request.",
+    icon: "calendar-days",
     defaultEnabled: false,
     options: [
       text("title", "Title", "Book an appointment", 120),
-      text("buttonLabel", "Button label", "Book now", 80),
-      text("calendarUrl", "Booking link", "", 300),
+      text("subtitle", "Subtitle", "Pick a date and we’ll get back to confirm availability.", 180),
+      text("buttonLabel", "Button label", "Request booking", 80),
+      select("dateMode", "Date selection", ["single", "range"], "single"),
       number("durationMinutes", "Duration (minutes)", 30, 5, 480),
+      text("calendarUrl", "External booking link (optional)", "", 300),
     ],
   },
   {
     id: "payments",
     label: "Payments / checkout",
     description: "Take a one-off payment from the website.",
-    icon: "💳",
+    icon: "credit-card",
     defaultEnabled: false,
+    /** Hidden from the add-on picker for now (kept for compatibility/export support). */
+    hidden: true,
     options: [
       text("title", "Title", "Pay online", 120),
       number("amount", "Amount", 0, 0, 1_000_000),
@@ -95,7 +99,7 @@ export const MODULE_CATALOGUE: readonly ModuleDefinition[] = [
     id: "quote-generator",
     label: "Dynamic quote generator",
     description: "Combine customer choices to produce an instant quote.",
-    icon: "🧮",
+    icon: "calculator",
     defaultEnabled: false,
     options: [
       text("title", "Quote title", "Instant quote", 120),
@@ -116,7 +120,7 @@ export const MODULE_CATALOGUE: readonly ModuleDefinition[] = [
     id: "chatbot",
     label: "Chatbot",
     description: "Add a simple guided chat assistant.",
-    icon: "💬",
+    icon: "message-circle",
     defaultEnabled: false,
     options: [
       text("title", "Title", "Chat with us", 120),
@@ -128,7 +132,7 @@ export const MODULE_CATALOGUE: readonly ModuleDefinition[] = [
     id: "advanced-forms",
     label: "Advanced forms",
     description: "Multi-step forms with optional payments.",
-    icon: "📋",
+    icon: "clipboard-list",
     defaultEnabled: false,
     options: [
       text("title", "Form title", "Request a quote", 120),
@@ -144,7 +148,7 @@ export const MODULE_CATALOGUE: readonly ModuleDefinition[] = [
     id: "blog",
     label: "Blog",
     description: "Show a small list of recent posts.",
-    icon: "📝",
+    icon: "newspaper",
     defaultEnabled: false,
     options: [
       text("title", "Title", "Latest posts", 120),
@@ -156,7 +160,7 @@ export const MODULE_CATALOGUE: readonly ModuleDefinition[] = [
     id: "newsletter",
     label: "Newsletter signup",
     description: "Collect email subscribers.",
-    icon: "✉️",
+    icon: "mail",
     defaultEnabled: false,
     options: [
       text("title", "Title", "Newsletter signup", 120),

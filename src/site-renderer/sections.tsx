@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { sizedImage } from "@/templates/helpers";
 import type { SiteModel } from "@/templates/types";
+import { SiteIcon } from "./icons";
 import MobileNav from "./MobileNav";
 
 type Model = SiteModel;
@@ -69,7 +70,10 @@ export function DemoBar({ m, agency }: { m: Model; agency: { name: string; email
   return (
     <div className="s-demo" role="note">
       <div className="s-container">
-        <span>✨ Demo preview created for <strong>{m.business.name}</strong> by {agency.name}</span>
+        <span className="s-demo-note">
+          <SiteIcon name="sparkles" size={16} className="s-demo-icon" />
+          <span>Demo preview created for <strong>{m.business.name}</strong> by {agency.name}</span>
+        </span>
         <a href={href}>Make this site live →</a>
       </div>
     </div>
@@ -133,7 +137,7 @@ export function Hero({ m, exportMode = false }: { m: Model; exportMode?: boolean
             <div className="s-hero-media">
               <Img className="s-hero-img" src={h.image} alt={heroAlt(m)} w={1000} h={1100} eager sizes="(min-width: 900px) 45vw, 100vw" exportMode={exportMode} />
               {m.trust[0] && (
-                <div className="s-hero-badge"><span className="s-tick" aria-hidden="true">✓</span>{m.trust[0]}</div>
+                <div className="s-hero-badge"><span className="s-tick" aria-hidden="true"><SiteIcon name="circle-check" size={16} /></span>{m.trust[0]}</div>
               )}
             </div>
           </div>
@@ -195,7 +199,7 @@ export function TrustStrip({ m }: { m: Model }) {
       <div className="s-container">
         <ul>
           {m.trust.map((t) => (
-            <li key={t}><span className="s-tick" aria-hidden="true">✓</span>{t}</li>
+            <li key={t}><span className="s-tick" aria-hidden="true"><SiteIcon name="circle-check" size={16} /></span>{t}</li>
           ))}
         </ul>
       </div>
@@ -233,7 +237,7 @@ export function Services({ m }: { m: Model }) {
           <div className="s-elist">
             {items.map((s) => (
               <article className="s-reveal" key={s.title}>
-                <span className="s-eicon" aria-hidden="true">{s.icon}</span>
+                <span className="s-eicon" aria-hidden="true"><SiteIcon name={s.icon} size={24} /></span>
                 <h3>{s.title}</h3>
                 <p>{s.description}</p>
               </article>
@@ -243,7 +247,7 @@ export function Services({ m }: { m: Model }) {
           <div className="s-grid">
             {items.map((s) => (
               <article className="s-card s-reveal" key={s.title}>
-                <div className="s-icon" aria-hidden="true">{s.icon}</div>
+                <div className="s-icon" aria-hidden="true"><SiteIcon name={s.icon} size={24} /></div>
                 <h3 className="s-h3">{s.title}</h3>
                 <p>{s.description}</p>
               </article>
@@ -270,7 +274,7 @@ export function About({ m, exportMode = false }: { m: Model; exportMode?: boolea
           ))}
           <ul className="s-list">
             {m.about.highlights.map((h) => (
-              <li key={h}><span className="s-tick" aria-hidden="true">✓</span>{h}</li>
+              <li key={h}><span className="s-tick" aria-hidden="true"><SiteIcon name="circle-check" size={16} /></span>{h}</li>
             ))}
           </ul>
         </div>
@@ -368,24 +372,24 @@ export function Contact({ m, exportMode = false }: { m: Model; exportMode?: bool
             <div className="s-contact-list">
               {b.fullAddress && (
                 <div className="s-contact-item">
-                  <span className="s-icon" aria-hidden="true">📍</span>
+                  <span className="s-icon" aria-hidden="true"><SiteIcon name="map-pin" size={20} /></span>
                   <div><small>Address</small><address style={{ fontStyle: "normal", fontWeight: 600 }}>{b.fullAddress}</address></div>
                 </div>
               )}
               {b.phone && (
                 <div className="s-contact-item">
-                  <span className="s-icon" aria-hidden="true">📞</span>
+                  <span className="s-icon" aria-hidden="true"><SiteIcon name="phone" size={20} /></span>
                   <div><small>Phone</small><a href={tel}>{b.phone}</a></div>
                 </div>
               )}
               {b.email && (
                 <div className="s-contact-item">
-                  <span className="s-icon" aria-hidden="true">✉️</span>
+                  <span className="s-icon" aria-hidden="true"><SiteIcon name="mail" size={20} /></span>
                   <div><small>Email</small><a href={`mailto:${b.email}`}>{b.email}</a></div>
                 </div>
               )}
               <div className="s-contact-item">
-                <span className="s-icon" aria-hidden="true">🕒</span>
+                <span className="s-icon" aria-hidden="true"><SiteIcon name="clock" size={20} /></span>
                 <div>
                   <small>Opening hours</small>
                   <ul className="s-hours">{m.hours.map((h) => <li key={h}>{h}</li>)}</ul>

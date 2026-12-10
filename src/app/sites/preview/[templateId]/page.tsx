@@ -4,6 +4,7 @@ import type { Business } from "@/db/schema";
 import { buildSiteModel } from "@/modules/demos/build-model";
 import { getTemplate } from "@/modules/templates/service";
 import Site from "@/site-renderer/Site";
+import ModulesEnhancer from "@/site-renderer/ModulesEnhancer";
 
 export const dynamic = "force-dynamic";
 
@@ -49,11 +50,14 @@ export default async function TemplatePreviewPage({ params }: Props) {
   };
   const model = buildSiteModel(sample, template, label);
   return (
-    <Site
+    <>
+      <Site
       model={model}
       status="demo"
       url={`/sites/preview/${templateId}`}
       agency={{ name: "Template preview", email: "" }}
     />
+      <ModulesEnhancer />
+    </>
   );
 }

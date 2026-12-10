@@ -109,7 +109,7 @@ export function defineTemplate(input: TemplateInput): TemplateDefinition {
   return { ...input, content };
 }
 
-/** Shorthand: svc(["🔧", "Title", "Description"], ...) */
+/** Shorthand: svc(["wrench", "Title", "Description"], ...) */
 export function svc(...rows: [string, string, string][]): ServiceItem[] {
   return rows.map(([icon, title, description]) => ({ icon, title, description }));
 }

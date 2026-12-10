@@ -7,6 +7,7 @@ import {
   setCategoryTemplateAction,
 } from "@/modules/templates/actions";
 import { listCategories, listTemplates } from "@/modules/templates/service";
+import { SiteIcon } from "@/site-renderer/icons";
 
 export default async function TemplatesPage() {
   const [templates, cats] = await Promise.all([listTemplates(), listCategories()]);
@@ -42,7 +43,7 @@ export default async function TemplatesPage() {
                 className="flex h-24 items-end justify-between p-3"
                 style={{ background: `linear-gradient(135deg, ${t.theme.bg}, ${t.theme.surface})`, borderBottom: "1px solid #e2e8f0" }}
               >
-                <span className="text-3xl" aria-hidden="true">{t.icon}</span>
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/80 text-slate-800 shadow-sm" aria-hidden="true"><SiteIcon name={t.icon} size={26} /></span>
                 <div className="flex gap-1.5" aria-label="Colour palette">
                   {[t.theme.primary, t.theme.accent, t.theme.text].map((c) => (
                     <span key={c} className="h-6 w-6 rounded-full border border-white shadow" style={{ background: c }} />
