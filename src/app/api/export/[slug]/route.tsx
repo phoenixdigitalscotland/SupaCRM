@@ -608,6 +608,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
 
   const model = resolvePublicModel(demo);
   const settings = await getSettings();
+  const zip = new JSZip();
 
   // Package uploaded custom font as a real asset for export (and avoid huge data URL in HTML).
   let exportedFontPath = "";
@@ -649,8 +650,6 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
   } catch {
     css = "";
   }
-
-  const zip = new JSZip();
 
   // Manifest for the PHP module loader. Only enabled add-ons are listed; core
   // sections are always part of index.php.
