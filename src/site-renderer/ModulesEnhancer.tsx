@@ -150,12 +150,34 @@ function enhanceAdvancedForms() {
   });
 }
 
+function enhanceCustomizeTriggers() {
+  document.querySelectorAll<HTMLElement>("[data-open-customize]").forEach((el) => {
+    if (el.dataset.enhanced === "1") return;
+    el.dataset.enhanced = "1";
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      window.dispatchEvent(new Event("open-customize-dialog"));
+    });
+  });
+
+  document.querySelectorAll<HTMLDetailsElement>(".s-mobile-details").forEach((details) => {
+    if (details.dataset.enhanced === "1") return;
+    details.dataset.enhanced = "1";
+    details.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
+      a.addEventListener("click", () => {
+        details.open = false;
+      });
+    });
+  });
+}
+
 export default function ModulesEnhancer() {
   useEffect(() => {
     const run = () => {
       enhanceBookingForms();
       enhanceQuoteForms();
       enhanceAdvancedForms();
+      enhanceCustomizeTriggers();
     };
     run();
     const obs = new MutationObserver(() => run());

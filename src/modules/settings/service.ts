@@ -12,6 +12,7 @@ export interface AppSettings {
   agencyName: string;
   agencyEmail: string;
   agencyPhone: string;
+  agencyWebsite: string;
   publicBaseUrl: string;
   sitesRootDomain: string;
   followupAfterDays: string;
@@ -47,6 +48,7 @@ const ENV_FALLBACK: Record<keyof AppSettings, string> = {
   agencyName: "AGENCY_NAME",
   agencyEmail: "AGENCY_EMAIL",
   agencyPhone: "AGENCY_PHONE",
+  agencyWebsite: "AGENCY_WEBSITE",
   publicBaseUrl: "PUBLIC_BASE_URL",
   sitesRootDomain: "SITES_ROOT_DOMAIN",
   followupAfterDays: "FOLLOWUP_AFTER_DAYS",
@@ -66,6 +68,7 @@ const DEFAULTS: AppSettings = {
   agencyName: "Our web team",
   agencyEmail: "",
   agencyPhone: "",
+  agencyWebsite: "",
   publicBaseUrl: "",
   sitesRootDomain: "",
   followupAfterDays: "6",

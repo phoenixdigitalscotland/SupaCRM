@@ -16,10 +16,11 @@ export default function SettingsForm({ s, hasPassword }: { s: Public; hasPasswor
     <div className="space-y-6">
       <form action={action} className="space-y-6">
         <Card title="Your business" description="Used in outreach emails and the demo-site banner.">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Company / sender name"><input name="agencyName" defaultValue={s.agencyName} className={inputCls} /></Field>
             <Field label="Reply-to email"><input name="agencyEmail" type="email" defaultValue={s.agencyEmail} className={inputCls} placeholder="you@agency.com" /></Field>
             <Field label="Phone"><input name="agencyPhone" defaultValue={s.agencyPhone} className={inputCls} /></Field>
+            <Field label="Website URL" hint="Used for the footer “Built by …” link."><input name="agencyWebsite" type="url" defaultValue={s.agencyWebsite} className={inputCls} placeholder="https://youragency.com" /></Field>
           </div>
         </Card>
 

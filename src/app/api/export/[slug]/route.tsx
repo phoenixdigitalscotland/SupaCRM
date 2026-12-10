@@ -8,6 +8,7 @@ import JSZip from "jszip";
 import { getDemoBySlug } from "@/modules/demos/service";
 import { resolvePublicModel } from "@/modules/demos/content";
 import { getModuleDefinition } from "@/templates/modules";
+import { getSettings } from "@/modules/settings/service";
 import Site from "@/site-renderer/Site";
 
 export const dynamic = "force-dynamic";
@@ -596,13 +597,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
   }
 
   const model = resolvePublicModel(demo);
+  const settings = await getSettings();
 
   const envBase = process.env.PUBLIC_BASE_URL?.replace(/\/+$/, "") || "https://example.com";
   const publicBase = safeBaseUrl(url.searchParams.get("baseUrl"), envBase);
   const canonicalUrl = `${publicBase}/`;
 
   const html = await renderToStaticMarkup(
-    <Site model={model} status="published" url={canonicalUrl} agency={{ name: "Your Agency", email: "" }} renderMode="export" />,
+    <Site model={model} status="published" url={canonicalUrl} agency={{ name: settings.agencyName || "Your Agency", email: settings.agencyEmail || "", website: settings.agencyWebsite || "" }} renderMode="export" />,
   );
 
   // Read site.css

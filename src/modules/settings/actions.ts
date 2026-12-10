@@ -20,6 +20,7 @@ export async function saveSettingsAction(
     agencyName: str(fd, "agencyName"),
     agencyEmail: str(fd, "agencyEmail"),
     agencyPhone: str(fd, "agencyPhone"),
+    agencyWebsite: str(fd, "agencyWebsite").replace(/\/+$/, ""),
     publicBaseUrl: str(fd, "publicBaseUrl").replace(/\/+$/, ""),
     sitesRootDomain: str(fd, "sitesRootDomain").replace(/^https?:\/\//, "").replace(/\/+$/, ""),
     emailSubject: str(fd, "emailSubject"),

@@ -70,7 +70,7 @@ export default async function DemoSitePage({ params }: Props) {
         model={model}
         status={demo.status}
         url={url}
-        agency={{ name: settings.agencyName, email: settings.agencyEmail }}
+        agency={{ name: settings.agencyName, email: settings.agencyEmail, website: settings.agencyWebsite }}
       />
       <ViewBeacon slug={slug} />
       <ModulesEnhancer />

@@ -63,7 +63,7 @@ const NAV = [
   { href: "#contact", label: "Contact" },
 ];
 
-export function DemoBar({ m, agency }: { m: Model; agency: { name: string; email: string } }) {
+export function DemoBar({ m, agency, exportMode = false }: { m: Model; agency: { name: string; email: string; website?: string }; exportMode?: boolean }) {
   const href = agency.email
     ? `mailto:${agency.email}?subject=${encodeURIComponent(`I'd like the website for ${m.business.name}`)}`
     : "#contact";
@@ -74,7 +74,11 @@ export function DemoBar({ m, agency }: { m: Model; agency: { name: string; email
           <SiteIcon name="sparkles" size={16} className="s-demo-icon" />
           <span>Demo preview created for <strong>{m.business.name}</strong> by {agency.name}</span>
         </span>
-        <a href={href}>Make this site live →</a>
+        {exportMode ? (
+          <a href={href}>Make this site live →</a>
+        ) : (
+          <button type="button" className="s-demo-link" data-open-customize="1">Make this site live →</button>
+        )}
       </div>
     </div>
   );
@@ -446,14 +450,23 @@ function socialUrl(v: string, base: string) {
   return `${base}/${v.replace(/^@/, "")}`;
 }
 
-export function Footer({ m }: { m: Model }) {
+export function Footer({ m, agency }: { m: Model; agency?: { name: string; website?: string } }) {
   const b = m.business;
   const fb = socialUrl(b.facebook, "https://facebook.com");
   const ig = socialUrl(b.instagram, "https://instagram.com");
+  const agencyName = (agency?.name || "").trim();
+  const agencyWebsite = (agency?.website || "").trim();
   return (
     <footer className="s-footer">
       <div className="s-container s-footer-inner">
-        <p>© {new Date().getFullYear()} {b.name}. All rights reserved.</p>
+        <div className="s-footer-copy">
+          <p>© {new Date().getFullYear()} {b.name}. All rights reserved.</p>
+          {agencyName && (
+            <p className="s-footer-built">
+              Built by {agencyWebsite ? <a href={agencyWebsite} rel="noopener noreferrer" target="_blank">{agencyName}</a> : agencyName}
+            </p>
+          )}
+        </div>
         <nav aria-label="Footer">
           {NAV.slice(0, 3).map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
           {fb && <a href={fb} rel="noopener noreferrer" target="_blank">Facebook</a>}

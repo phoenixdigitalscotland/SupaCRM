@@ -52,7 +52,16 @@ export async function POST(req: Request) {
   const accentColor = String(body.accentColor ?? "").trim().slice(0, 20);
   const headingFont = String(body.headingFont ?? "").trim().slice(0, 60);
   const bodyFont = String(body.bodyFont ?? "").trim().slice(0, 60);
+  const customFontName = String(body.customFontName ?? "").trim().slice(0, 80);
+  const customFontData = String(body.customFontData ?? "").trim().slice(0, 2_000_000);
+  const customFontLicenseConfirmed = body.customFontLicenseConfirmed === true;
+  const readyForContent = body.readyForContent === true;
   const extraRequest = String(body.extraRequest ?? "").trim().slice(0, 4000);
+
+  const usesCustom = headingFont === "__custom__" || bodyFont === "__custom__" || Boolean(customFontData);
+  if (usesCustom && (!customFontName || !customFontData || !customFontLicenseConfirmed)) {
+    return NextResponse.json({ ok: false, message: "Custom font upload requires a font file and license confirmation." }, { status: 400 });
+  }
 
   const [created] = await db
     .insert(customizationRequests)
@@ -62,10 +71,10 @@ export async function POST(req: Request) {
       logoUrl,
       primaryColor,
       accentColor,
-      headingFont,
-      bodyFont,
+      headingFont: usesCustom && headingFont === "__custom__" ? customFontName : headingFont,
+      bodyFont: usesCustom && bodyFont === "__custom__" ? customFontName : bodyFont,
       features,
-      extraRequest,
+      extraRequest: customFontName ? `${extraRequest}${extraRequest ? "\n\n" : ""}[Custom font] ${customFontName} (license confirmed: ${customFontLicenseConfirmed ? "yes" : "no"})` : extraRequest,
       status: "pending",
     })
     .returning();
@@ -84,8 +93,8 @@ export async function POST(req: Request) {
       await transport.sendMail({
         from: settings.mailFrom,
         to: settings.agencyEmail || settings.mailFrom,
-        subject: `New customization request: ${demo.slug}`,
-        text: `Demo: ${slug}\nBusiness ID: ${demo.businessId}\n\nLogo: ${logoUrl ? "provided" : "none"}\nPrimary color: ${primaryColor || "default"}\nAccent color: ${accentColor || "default"}\nHeading font: ${headingFont || "default"}\nBody font: ${bodyFont || "default"}\nFeatures: ${featureList}\n\nExtra request:\n${extraRequest || "(none)"}\n`,
+        subject: `${readyForContent ? "Ready for content customisation" : "New customization request"}: ${demo.slug}`,
+        text: `Demo: ${slug}\nBusiness ID: ${demo.businessId}\nReady for content customisation: ${readyForContent ? "yes" : "no"}\n\nLogo: ${logoUrl ? "provided" : "none"}\nPrimary color: ${primaryColor || "default"}\nAccent color: ${accentColor || "default"}\nHeading font: ${headingFont || "default"}\nBody font: ${bodyFont || "default"}\nCustom font: ${customFontName ? `${customFontName} (${customFontLicenseConfirmed ? "license confirmed" : "license NOT confirmed"})` : "none"}\nFeatures: ${featureList}\n\nExtra request:\n${extraRequest || "(none)"}\n`,
       });
     }
   } catch {

@@ -86,7 +86,7 @@ export default function Site({
   model: SiteModel;
   status: "demo" | "published" | "live" | "archived";
   url: string;
-  agency: { name: string; email: string };
+  agency: { name: string; email: string; website?: string };
   renderMode?: "web" | "export";
   showDemoBar?: boolean;
 }) {
@@ -99,7 +99,7 @@ export default function Site({
       <link rel="preconnect" href="https://images.pexels.com" crossOrigin="anonymous" />
       <link rel="stylesheet" href={fontsHref(m.theme)} />
       <a className="s-skip" href="#main">Skip to content</a>
-      {showDemoBar && status === "demo" && <DemoBar m={m} agency={agency} />}
+      {showDemoBar && status === "demo" && <DemoBar m={m} agency={agency} exportMode={exportMode} />}
       <Header m={m} />
       <main id="main">
         <Hero m={m} exportMode={exportMode} />
@@ -113,11 +113,18 @@ export default function Site({
         <CtaBand m={m} />
         <Contact m={m} exportMode={exportMode} />
       </main>
-      <Footer m={m} />
+      <Footer m={m} agency={agency} />
       <StickyBar m={m} />
       {buildJsonLd(m, url).map((ld, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(ld) }} />
       ))}
+      {exportMode && (
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){document.querySelectorAll('.s-mobile-details a[href]').forEach(function(a){a.addEventListener('click',function(){var d=a.closest('details'); if(d) d.open=false;});});})();`,
+          }}
+        />
+      )}
     </div>
   );
 }
