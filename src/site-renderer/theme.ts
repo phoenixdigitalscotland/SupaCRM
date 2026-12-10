@@ -44,9 +44,17 @@ export function themeStyle(t: Theme): CSSProperties {
 export function fontsHref(t: Theme): string {
   const fam = (name: string, weights: string) =>
     `family=${name.replace(/ /g, "+")}${SINGLE_WEIGHT.has(name) ? "" : `:wght@${weights}`}`;
+  const custom = (t.customFontName || "").trim().toLowerCase();
+  const fonts = [t.headingFont, t.bodyFont].filter((f, i, arr) => {
+    const name = (f || "").trim();
+    if (!name) return false;
+    if (custom && name.toLowerCase() === custom && t.customFontData) return false;
+    return arr.indexOf(f) === i;
+  });
+  if (fonts.length === 0) return "";
   const parts =
-    t.headingFont === t.bodyFont
-      ? [fam(t.bodyFont, "400;500;600;700")]
-      : [fam(t.headingFont, "500;600;700"), fam(t.bodyFont, "400;500;600")];
+    fonts.length === 1
+      ? [fam(fonts[0], "400;500;600;700")]
+      : [fam(fonts[0], "500;600;700"), fam(fonts[1], "400;500;600")];
   return `https://fonts.googleapis.com/css2?${parts.join("&")}&display=swap`;
 }

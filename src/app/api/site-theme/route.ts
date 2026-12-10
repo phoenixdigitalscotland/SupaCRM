@@ -74,6 +74,12 @@ export async function POST(req: Request) {
     }
     const data = asString(themeIn.customFontData, 2_000_000);
     if (data && /^data:font\/(woff2|woff|ttf|otf);base64,[A-Za-z0-9+/=\r\n]+$/.test(data)) {
+      // basic decoded-size guard (base64 length approximation)
+      const b64 = data.split(",", 2)[1] || "";
+      const bytes = Math.floor((b64.length * 3) / 4);
+      if (bytes > 1024 * 1024) {
+        return NextResponse.json({ ok: false, message: "Custom font is too large (max 1MB)." }, { status: 400 });
+      }
       theme.customFontData = data;
     }
     if (Object.keys(theme).length === 0) return NextResponse.json({ ok: true, message: "No changes." });

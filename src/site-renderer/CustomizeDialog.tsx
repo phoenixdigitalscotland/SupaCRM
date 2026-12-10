@@ -258,7 +258,7 @@ export default function CustomizeDialog({ slug, siteId, initialModules, token }:
     try {
       const themeSaved = await saveThemeToSite();
       if (!themeSaved) {
-        setStatus("Could not save theme/font changes. Please try again.");
+        setStatus("Could not save theme/font changes. Please check the font license checkbox and try again.");
         setSubmitting(false);
         return;
       }

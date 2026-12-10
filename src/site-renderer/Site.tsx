@@ -110,7 +110,7 @@ export default function Site({
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <link rel="preconnect" href="https://images.pexels.com" crossOrigin="anonymous" />
-      <link rel="stylesheet" href={fontsHref(m.theme)} />
+      {fontsHref(m.theme) ? <link rel="stylesheet" href={fontsHref(m.theme)} /> : null}
       {customFontCss(m) ? <style dangerouslySetInnerHTML={{ __html: customFontCss(m) }} /> : null}
       <a className="s-skip" href="#main">Skip to content</a>
       {showDemoBar && status === "demo" && <DemoBar m={m} agency={agency} exportMode={exportMode} />}

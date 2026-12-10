@@ -633,7 +633,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
   const canonicalUrl = `${publicBase}/`;
 
   const modelForExport = exportedFontPath
-    ? { ...model, theme: { ...model.theme, customFontData: exportedFontPath } }
+    ? { ...model, theme: { ...model.theme, customFontData: exportedFontPath, customFontName: model.theme.customFontName || "Custom Font" } }
     : model;
 
   const html = await renderToStaticMarkup(
