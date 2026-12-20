@@ -6,6 +6,7 @@ import {
   DEFAULT_INVOICE_TEMPLATE,
   type AppSettings,
 } from "@/modules/settings/service";
+import type { SiteModules } from "@/templates/types";
 import { templateVars } from "./template-vars";
 
 const PAGE_WIDTH = 595.28;
@@ -17,15 +18,21 @@ const BOTTOM = 70;
 
 function pdfSafe(input: string): string {
   return input
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/[\u2013\u2014]/g, "-")
     .replace(/\u2026/g, "...")
-    .replace(/[^\x20-\x7E£]/g, "?");
+    .replace(/\t/g, "  ")
+    // Keep printable ASCII, pound sign, and newlines. Replace other chars.
+    .replace(/[^\n\x20-\x7E£]/g, "?");
 }
 
 function wrapLine(text: string, font: { widthOfTextAtSize: (t: string, size: number) => number }, maxWidth: number): string[] {
-  const words = text.split(/\s+/);
+  const trimmed = text.replace(/\s+$/g, "");
+  if (!trimmed) return [""];
+  const words = trimmed.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let current = "";
   for (const word of words) {
@@ -38,7 +45,7 @@ function wrapLine(text: string, font: { widthOfTextAtSize: (t: string, size: num
     current = word;
   }
   if (current) lines.push(current);
-  return lines;
+  return lines.length ? lines : [""];
 }
 
 async function buildPdf(title: string, body: string, agencyName: string): Promise<Buffer> {
@@ -71,20 +78,21 @@ async function buildPdf(title: string, body: string, agencyName: string): Promis
   });
   y -= 28;
 
-  for (const rawLine of pdfSafe(body).split(/\r?\n/)) {
+  for (const rawLine of pdfSafe(body).split(/\n/)) {
     const wrapped = wrapLine(rawLine, regular, maxWidth);
     for (const line of wrapped) {
       if (y < BOTTOM) newPage();
-      page.drawText(line, {
-        x: MARGIN,
-        y,
-        size: BODY_SIZE,
-        font: regular,
-        color: rgb(0.13, 0.15, 0.18),
-      });
+      if (line) {
+        page.drawText(line, {
+          x: MARGIN,
+          y,
+          size: BODY_SIZE,
+          font: regular,
+          color: rgb(0.13, 0.15, 0.18),
+        });
+      }
       y -= LINE_HEIGHT;
     }
-    y -= wrapped.length ? 5 : 0;
   }
 
   const bytes = await pdf.save();
@@ -95,8 +103,9 @@ export async function generateContractPdf(
   business: Business,
   settings: AppSettings,
   link: string,
+  modules?: SiteModules | null,
 ): Promise<Buffer> {
-  const vars = templateVars(business, settings, { link });
+  const vars = templateVars(business, settings, { link, modules });
   const body = fill(settings.contractTemplate || DEFAULT_CONTRACT_TEMPLATE, vars);
   return buildPdf("Website design and hosting agreement", body, settings.agencyName || "Our web team");
 }
@@ -106,8 +115,9 @@ export async function generateInvoicePdf(
   settings: AppSettings,
   link: string,
   invoiceNumber: string,
+  modules?: SiteModules | null,
 ): Promise<Buffer> {
-  const vars = templateVars(business, settings, { link, invoiceNumber });
+  const vars = templateVars(business, settings, { link, invoiceNumber, modules });
   const body = fill(settings.invoiceTemplate || DEFAULT_INVOICE_TEMPLATE, vars);
   return buildPdf("Invoice", body, settings.agencyName || "Our web team");
 }

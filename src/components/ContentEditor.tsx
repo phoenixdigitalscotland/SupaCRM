@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SiteContentPatch, SiteModel, SiteModules } from "@/templates/types";
 import { saveContentPatchAction } from "@/modules/demos/actions";
-import { MODULE_CATALOGUE, normalizeModuleSelections } from "@/templates/modules";
+import { addonPriceGbp, formatGbp, MODULE_CATALOGUE, normalizeModuleSelections } from "@/templates/modules";
 import { Field, inputCls } from "./ui";
 
 const FONTS = ["Inter", "Roboto", "Open Sans", "Lato", "Montserrat", "Poppins", "Playfair Display", "Lora", "Merriweather", "Oswald"];
@@ -185,7 +185,7 @@ export default function ContentEditor({
                         checked={selection.enabled}
                         onChange={(e) => updateModule(selection.id, { enabled: e.target.checked })}
                       />
-                      <span>{def.icon} {def.label}</span>
+                      <span>{def.icon} {def.label} <span className="ml-1 text-xs font-semibold text-emerald-700">+{formatGbp(addonPriceGbp(def.id))}</span></span>
                     </label>
                     <div className="flex gap-1">
                       <button type="button" className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40" disabled={idx === 0} onClick={() => moveModule(selection.id, -1)}>Up</button>

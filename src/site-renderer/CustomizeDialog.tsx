@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SiteModules, SiteModulesPatch } from "@/templates/types";
-import { MODULE_CATALOGUE } from "@/templates/modules";
+import { addonPriceGbp, formatGbp, MODULE_CATALOGUE } from "@/templates/modules";
 
 const FONTS = [
   "Inter",
@@ -426,7 +426,7 @@ export default function CustomizeDialog({ slug, siteId, initialModules, token }:
                               checked={selection.enabled}
                               onChange={(e) => updateModule(selection.id, { enabled: e.target.checked })}
                             />
-                            <span>{def.label}</span>
+                            <span>{def.label} <span className="ml-1 text-xs font-semibold text-emerald-700">+{formatGbp(addonPriceGbp(def.id))}</span></span>
                           </label>
                           <p className="mt-1 text-xs text-slate-500">{def.description}</p>
                           {selection.enabled && (

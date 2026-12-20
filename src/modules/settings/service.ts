@@ -102,7 +102,16 @@ export const DEFAULT_WON_EMAIL_BODY = `Hi {{contact}},
 
 Congratulations — your website for {{business}} is ready to go live.
 
-I've attached your contract and invoice for the website build and hosting. If you have any questions, just reply to this email.
+I've attached your contract and invoice for the website build and hosting.
+
+Selected add-ons:
+{{addons}}
+
+Website build: {{base_price}}
+Add-ons total: {{addons_total}}
+Total: {{total}}
+
+If you have any questions, just reply to this email.
 
 Best wishes,
 {{agency}}`;
@@ -116,7 +125,12 @@ Date: {{date}}
 
 This agreement covers the design, build and hosting of the website for {{business}}.
 
-Fees: [edit this template with the website build fee and hosting fee]
+Selected add-ons:
+{{addons}}
+
+Website build: {{base_price}}
+Add-ons total: {{addons_total}}
+Total: {{total}}
 
 The client agrees to provide timely feedback, content and any required approvals. The agency will build the website described in the agreed scope and will host it on behalf of the client for as long as the hosting fee is paid.
 
@@ -138,10 +152,12 @@ Bill to:
 From:
 {{agency}}
 
-Website design and build: [edit this template with the website build fee]
-Hosting (first period): [edit this template with the hosting fee]
+Website design and build: {{base_price}}
+Selected add-ons:
+{{addons}}
+Add-ons total: {{addons_total}}
 
-Total: [edit this template with the total]
+Total: {{total}}
 
 Payment terms: [edit this template with your payment terms]
 

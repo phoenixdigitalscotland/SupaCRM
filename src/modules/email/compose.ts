@@ -17,6 +17,7 @@ import {
 } from "@/modules/settings/service";
 import { withCustomerEmailFooter } from "./footer";
 import { templateVars } from "./template-vars";
+import type { SiteModules } from "@/templates/types";
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -64,8 +65,9 @@ function renderTemplateEmail(
   fallbackBody: string,
   link: string,
   extraVars: Record<string, string> = {},
+  modules?: SiteModules | null,
 ): ComposedEmail {
-  const vars = { ...templateVars(business, settings, { link }), ...extraVars };
+  const vars = { ...templateVars(business, settings, { link, modules }), ...extraVars };
   const subject = fill(subjectTemplate || fallbackSubject, vars);
   const text = fill(bodyTemplate || fallbackBody, vars);
   return withCustomerEmailFooter(
@@ -161,6 +163,7 @@ export function composeWonEmail(
   liveUrl: string,
   settings: AppSettings,
   invoiceNumber: string,
+  modules?: SiteModules | null,
 ): ComposedEmail {
   return renderTemplateEmail(
     business,
@@ -171,6 +174,7 @@ export function composeWonEmail(
     DEFAULT_WON_EMAIL_BODY,
     liveUrl,
     { invoiceNumber },
+    modules,
   );
 }
 

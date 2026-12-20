@@ -67,7 +67,7 @@ export const MODULE_CATALOGUE: readonly ModuleDefinition[] = [
   {
     id: "booking",
     label: "Booking system",
-    description: "Let visitors choose a date (or range) and send a booking request.",
+    description: "Let visitors choose a date (or range) and send a booking request. (+£49)",
     icon: "calendar-days",
     defaultEnabled: false,
     options: [
@@ -98,7 +98,7 @@ export const MODULE_CATALOGUE: readonly ModuleDefinition[] = [
   {
     id: "quote-generator",
     label: "Dynamic quote generator",
-    description: "Combine customer choices to produce an instant quote.",
+    description: "Combine customer choices to produce an instant quote. (+£49)",
     icon: "calculator",
     defaultEnabled: false,
     options: [
@@ -119,7 +119,7 @@ export const MODULE_CATALOGUE: readonly ModuleDefinition[] = [
   {
     id: "chatbot",
     label: "Chatbot",
-    description: "Add a simple guided chat assistant.",
+    description: "Add a simple guided chat assistant. (+£49)",
     icon: "message-circle",
     defaultEnabled: false,
     options: [
@@ -131,7 +131,7 @@ export const MODULE_CATALOGUE: readonly ModuleDefinition[] = [
   {
     id: "advanced-forms",
     label: "Advanced forms",
-    description: "Multi-step forms with optional payments.",
+    description: "Multi-step forms with optional payments. (+£49)",
     icon: "clipboard-list",
     defaultEnabled: false,
     options: [
@@ -147,7 +147,7 @@ export const MODULE_CATALOGUE: readonly ModuleDefinition[] = [
   {
     id: "blog",
     label: "Blog",
-    description: "Show a small list of recent posts.",
+    description: "Show a small list of recent posts. (+£49)",
     icon: "newspaper",
     defaultEnabled: false,
     options: [
@@ -159,7 +159,7 @@ export const MODULE_CATALOGUE: readonly ModuleDefinition[] = [
   {
     id: "newsletter",
     label: "Newsletter signup",
-    description: "Collect email subscribers.",
+    description: "Collect email subscribers. (+£29)",
     icon: "mail",
     defaultEnabled: false,
     options: [
@@ -174,6 +174,60 @@ export const MODULE_IDS: readonly ModuleId[] = MODULE_CATALOGUE.map((m) => m.id)
 
 const MODULE_BY_ID = new Map<ModuleId, ModuleDefinition>(MODULE_CATALOGUE.map((m) => [m.id, m]));
 const MODULE_ORDER = new Map<ModuleId, number>(MODULE_CATALOGUE.map((m, i) => [m.id, i]));
+
+export const ADDON_BASE_PRICE_GBP = 199;
+
+/** One-off add-on prices shown in the demo picker and used in won-client totals. */
+export function addonPriceGbp(id: ModuleId): number {
+  return id === "newsletter" ? 29 : 49;
+}
+
+export function formatGbp(amount: number): string {
+  return `£${amount}`;
+}
+
+export interface AddonLine {
+  id: ModuleId;
+  label: string;
+  priceGbp: number;
+}
+
+export interface AddonSummary {
+  lines: AddonLine[];
+  count: number;
+  totalGbp: number;
+  basePriceGbp: number;
+  grandTotalGbp: number;
+  addonsText: string;
+}
+
+/** Summarise enabled, visible add-ons for email/PDF tokens. */
+export function summarizeSelectedAddons(modules?: SiteModules | null): AddonSummary {
+  const basePriceGbp = ADDON_BASE_PRICE_GBP;
+  const lines = (modules?.selections ?? [])
+    .slice()
+    .sort((a, b) => a.order - b.order || (MODULE_ORDER.get(a.id) ?? 0) - (MODULE_ORDER.get(b.id) ?? 0))
+    .filter((s) => s.enabled)
+    .map((s) => {
+      const def = MODULE_BY_ID.get(s.id);
+      if (!def || def.hidden) return null;
+      return { id: s.id, label: def.label, priceGbp: addonPriceGbp(s.id) };
+    })
+    .filter((line): line is AddonLine => Boolean(line));
+
+  const totalGbp = lines.reduce((sum, line) => sum + line.priceGbp, 0);
+  return {
+    lines,
+    count: lines.length,
+    totalGbp,
+    basePriceGbp,
+    grandTotalGbp: basePriceGbp + totalGbp,
+    addonsText: lines.length
+      ? lines.map((line) => `- ${line.label}: ${formatGbp(line.priceGbp)}`).join("\n")
+      : "- None",
+  };
+}
+
 
 export function isModuleId(value: unknown): value is ModuleId {
   return typeof value === "string" && MODULE_BY_ID.has(value as ModuleId);

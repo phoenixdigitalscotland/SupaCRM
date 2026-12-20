@@ -19,6 +19,7 @@ type EmailTemplates = Pick<
 const COMMON_TOKENS = "{{business}} {{contact}} {{agency}} {{city}} {{date}}";
 const LINK_TOKENS = "{{link}} {{url}}";
 const INVOICE_TOKENS = "{{invoiceNumber}}";
+const ADDON_TOKENS = "{{addons}} {{addons_total}} {{base_price}} {{total}} {{addons_count}}";
 
 const PAIRED = [
   {
@@ -61,7 +62,7 @@ const PAIRED = [
     description: "Manual email with the generated PDFs attached.",
     subject: "wonEmailSubject" as const,
     body: "wonEmailBody" as const,
-    tokens: `${LINK_TOKENS} ${INVOICE_TOKENS}`,
+    tokens: `${LINK_TOKENS} ${INVOICE_TOKENS} ${ADDON_TOKENS}`,
   },
 ];
 
@@ -70,13 +71,13 @@ const DOCUMENTS = [
     title: "Contract template",
     description: "Text for the attached contract PDF. Add your own fees and payment terms.",
     key: "contractTemplate" as const,
-    tokens: INVOICE_TOKENS,
+    tokens: `${INVOICE_TOKENS} ${ADDON_TOKENS}`,
   },
   {
     title: "Invoice template",
     description: "Text for the attached invoice PDF. Add your own line items and totals.",
     key: "invoiceTemplate" as const,
-    tokens: INVOICE_TOKENS,
+    tokens: `${INVOICE_TOKENS} ${ADDON_TOKENS}`,
   },
 ];
 

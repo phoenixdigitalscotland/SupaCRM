@@ -12,6 +12,7 @@ import {
   composeWonEmail,
 } from "./compose";
 import { generateContractPdf, generateInvoicePdf } from "./pdf";
+import { applyPatch } from "@/modules/demos/content";
 
 function createTransport(s: AppSettings) {
   const port = Number(s.smtpPort) || 587;
@@ -255,7 +256,8 @@ export async function sendWonEmail(businessId: number): Promise<SendResult> {
   const demo = await getDemoForBusiness(businessId);
   const url = demo ? await getDemoUrl(demo.slug) : (settings.publicBaseUrl || process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, "");
   const invoiceNumber = `INV-${new Date().getFullYear()}-${String(business.id).padStart(4, "0")}`;
-  const mail = composeWonEmail(business, url, settings, invoiceNumber);
+  const modules = demo ? applyPatch(demo.model, demo.contentPatch).modules : null;
+  const mail = composeWonEmail(business, url, settings, invoiceNumber, modules);
 
   const log = async (status: "sent" | "failed", error = "", messageId = "") => {
     await db.insert(emailLogs).values({
@@ -279,8 +281,8 @@ export async function sendWonEmail(businessId: number): Promise<SendResult> {
 
   try {
     const [contract, invoice] = await Promise.all([
-      generateContractPdf(business, settings, url),
-      generateInvoicePdf(business, settings, url, invoiceNumber),
+      generateContractPdf(business, settings, url, modules),
+      generateInvoicePdf(business, settings, url, invoiceNumber, modules),
     ]);
     const safeName = business.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "client";
     const info = await createTransport(settings).sendMail({
