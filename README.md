@@ -267,8 +267,11 @@ Fields include name, category, contact, email, phone, website, address, city/reg
 - Common headers are recognized (`name/company`, `email`, `phone`, `category/type/industry`, `contact/owner`, `website`, `address`, `city`, `postcode/zip`, `services`, etc.).
 - If no header row is present, the importer assumes: `name, category, email, phone, city`.
 - Categories are matched to known template categories; unknown categories fall back to `general`.
-- Duplicate rows (same name+email) are skipped.
-- Invalid emails are skipped with a warning.
+- Click **Review import** first: the CRM checks for existing matches by email, then name + town/city, name + website, and finally name alone, plus duplicates within the file.
+- For each flagged row you can skip it, fill only empty fields, overwrite imported fields, or add it as a new business. In-file duplicates can be skipped or added as new.
+- Cells with several email addresses are flagged so you can choose which one to use (or choose no email). Quote cells containing commas and separate addresses with semicolons.
+- Invalid emails are ignored with a warning. Opted-out businesses keep their consent flag after an update.
+- Nothing is written until you click **Confirm import**.
 
 ### 3. Generate a demo website
 

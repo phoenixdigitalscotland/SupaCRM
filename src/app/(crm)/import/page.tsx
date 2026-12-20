@@ -8,7 +8,7 @@ export default async function ImportPage() {
     <>
       <PageHeader
         title="Import businesses"
-        description="Upload or paste a list of companies. Business types are matched to your categories automatically, so each one gets the right website template."
+        description="Upload or paste a list of companies. Review possible duplicates and multiple email addresses before anything is added to the CRM."
       />
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <Card title="Your list">
@@ -27,6 +27,9 @@ export default async function ImportPage() {
             </p>
             <p className="mt-3 text-xs text-slate-500">
               No header? Columns are read as: name, type, email, phone, city. Comma, tab and semicolon separators all work.
+            </p>
+            <p className="mt-3 text-xs text-slate-500">
+              If a cell contains several email addresses, quote the cell and separate the addresses with semicolons. The review step will ask which one to use.
             </p>
           </Card>
           <Card title="Matched business types">

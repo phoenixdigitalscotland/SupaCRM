@@ -6,6 +6,7 @@ import { BUSINESS_STATUSES, type BusinessStatus } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import {
   addNote,
+  analyseImport,
   createBusiness,
   deleteBusinesses,
   importFromCsv,
@@ -13,6 +14,10 @@ import {
   setStatus,
   updateBusiness,
   type BusinessInput,
+  type DuplicateAction,
+  type ImportDecision,
+  type ImportDecisions,
+  type ImportPreview,
 } from "./service";
 import type { ImportField } from "./csv";
 
@@ -81,18 +86,71 @@ export async function addNoteAction(fd: FormData): Promise<void> {
   revalidatePath(`/businesses/${fd.get("id")}`);
 }
 
-export async function importAction(
-  _prev: (ActionResult & { warnings?: string[] }) | null,
-  fd: FormData,
-): Promise<ActionResult & { warnings?: string[] }> {
+export type ImportAnalysisResult = ActionResult & { preview?: ImportPreview };
+export type ImportActionResult = ActionResult & { warnings?: string[] };
+
+const DUPLICATE_ACTIONS: readonly DuplicateAction[] = ["skip", "update_fill", "update_overwrite", "create_new"];
+
+/** Read decisions defensively — only numeric row indexes and known actions are kept. */
+function parseDecisions(raw: string): ImportDecisions {
+  const out: ImportDecisions = {};
+  if (!raw) return out;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return out;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return out;
+
+  for (const [key, value] of Object.entries(parsed)) {
+    if (!/^\d+$/.test(key)) continue;
+    const index = Number(key);
+    if (!Number.isSafeInteger(index) || index < 0 || !value || typeof value !== "object") continue;
+    const candidate = value as { email?: unknown; action?: unknown };
+    const decision: ImportDecision = {};
+    if (typeof candidate.email === "string") decision.email = candidate.email.slice(0, 320);
+    if (
+      typeof candidate.action === "string" &&
+      DUPLICATE_ACTIONS.includes(candidate.action as DuplicateAction)
+    ) {
+      decision.action = candidate.action as DuplicateAction;
+    }
+    if (Object.keys(decision).length) out[index] = decision;
+  }
+  return out;
+}
+
+/** Step 1: parse and report issues without writing to the CRM. */
+export async function analyzeImportAction(fd: FormData): Promise<ImportAnalysisResult> {
   const text = String(fd.get("csv") ?? "").trim();
   if (!text) return { ok: false, message: "Paste some rows or upload a CSV file first." };
   try {
-    const s = await importFromCsv(text);
+    const preview = await analyseImport(text);
+    return {
+      ok: true,
+      message:
+        preview.attentionRows.length === 0
+          ? `No conflicts found. ${preview.autoImportRows} row(s) are ready to import.`
+          : `Found ${preview.attentionRows.length} row(s) that need your decision.`,
+      preview,
+    };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not review the import." };
+  }
+}
+
+/** Step 2: re-parse and apply the reviewed decisions. */
+export async function importAction(fd: FormData): Promise<ImportActionResult> {
+  const text = String(fd.get("csv") ?? "").trim();
+  if (!text) return { ok: false, message: "Paste some rows or upload a CSV file first." };
+  try {
+    const decisions = parseDecisions(String(fd.get("decisions") ?? ""));
+    const s = await importFromCsv(text, decisions);
     revalidatePath("/", "layout");
     return {
       ok: true,
-      message: `Imported ${s.created} business${s.created === 1 ? "" : "es"}${s.skipped ? `, skipped ${s.skipped}` : ""}.`,
+      message: `Imported ${s.created}, updated ${s.updated}, skipped ${s.skipped}.`,
       warnings: s.warnings.slice(0, 25),
     };
   } catch (e) {

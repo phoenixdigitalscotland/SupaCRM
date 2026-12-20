@@ -1,3 +1,5 @@
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /** Tiny dependency-free CSV/TSV parser (handles quotes, escaped quotes, CRLF). */
 export function parseCsv(text: string): string[][] {
   const clean = text.replace(/^\uFEFF/, "");
@@ -82,6 +84,15 @@ const HEADER_ALIASES: Record<ImportField, string[]> = {
 };
 
 const DEFAULT_ORDER: ImportField[] = ["name", "category", "email", "phone", "city"];
+
+/**
+ * Pull every email address out of a cell. Real exports often put several addresses
+ * in one field, separated by commas, semicolons, slashes, spaces or words like "or".
+ */
+export function extractEmails(value: string | undefined): string[] {
+  const found = (value ?? "").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) ?? [];
+  return [...new Set(found.map((email) => email.trim().toLowerCase()))];
+}
 
 export function mapRows(rows: string[][]): { records: Partial<Record<ImportField, string>>[]; hasHeader: boolean } {
   if (rows.length === 0) return { records: [], hasHeader: false };
