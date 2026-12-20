@@ -717,6 +717,8 @@ return [
   'db_pass' => 'your_password',
   'db_charset' => 'utf8mb4',
   'table_prefix' => 'site_',
+  // Contact and add-on form submissions are emailed here. This is generated
+  // from the business email in the CRM; change it only if asked to use another inbox.
   'mail_to' => ${phpString(model.business.email || "you@example.com")},
 ];
 `;

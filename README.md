@@ -436,7 +436,7 @@ The ZIP contains (typical):
 
 1. Upload/extract the ZIP to your PHP web root.
 2. Copy `config.sample.php` to `config.php`.
-3. Set DB and mail values in `config.php`:
+3. Set the DB values in `config.php`. `mail_to` is pre-filled from the business email in the CRM; that is where form leads are sent. Change it only if the client asks for a different inbox:
    ```php
    return [
      'db_host' => '127.0.0.1',
@@ -446,15 +446,15 @@ The ZIP contains (typical):
      'db_pass' => 'change-me',
      'db_charset' => 'utf8mb4',
      'table_prefix' => 'site_',
-     'mail_to' => 'you@example.com',
+     'mail_to' => 'business@example.com',
    ];
    ```
 4. Ensure PHP can write to `data/` (rate limiting/views state).
 5. Visit the site. On first DB-connected request, tables are created automatically (`install.sql` is also included).
 
 Exported PHP behavior:
-- Contact form posts to `contact.php` (PDO + prepared statements + CSRF + honeypot + rate limit).
-- Quote/newsletter/advanced-form module handlers store submissions and send `mail()` notifications.
+- Contact form posts to `contact.php` (PDO + prepared statements + CSRF + honeypot + rate limit) and emails the business address, never the Phoenix Digital agency inbox.
+- Quote/newsletter/advanced-form/booking module handlers store submissions and send `mail()` notifications to the same business address.
 - Payments module is a placeholder (no live payment capture).
 - `.htaccess` blocks access to `config.php`, `site.json`, `includes/`, `data/`, etc. (Apache).
 
