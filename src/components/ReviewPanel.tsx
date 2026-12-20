@@ -37,6 +37,7 @@ export default function ReviewPanel({
   businessId,
   reviewUrl,
   hasEmail,
+  optedOut,
   status,
   reviewRequestedAt,
   reviewedAt,
@@ -48,6 +49,7 @@ export default function ReviewPanel({
   businessId: number;
   reviewUrl: string | null;
   hasEmail: boolean;
+  optedOut: boolean;
   status: ReviewStatus;
   reviewRequestedAt: Date | null;
   reviewedAt: Date | null;
@@ -87,10 +89,13 @@ export default function ReviewPanel({
             label={status === "pending" ? "Resend review email" : "Send review request"}
             pendingLabel="Sending…"
             action={requestReviewAction.bind(null, businessId)}
+            disabled={optedOut}
+            title={optedOut ? "Re-enable email on the business record first." : undefined}
           />
         </div>
       )}
       {!hasEmail && reviewUrl && <p className="text-xs text-amber-700">Add an email address to email the review link, or copy the link and send it yourself.</p>}
+      {optedOut && reviewUrl && <p className="text-xs text-red-600">This business opted out of emails. Copy the link and send it yourself, or re-enable email on the business record.</p>}
 
       {(status === "approved" || status === "changes_requested") && (
         <div className="rounded-lg border border-slate-200 p-3 text-sm">

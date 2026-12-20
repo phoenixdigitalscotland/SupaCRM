@@ -223,6 +223,15 @@ export async function requestReview(siteId: number, opts: { sendEmail?: boolean 
     return { ok: false, message: "Review link created, but this business has no valid email address. Copy the link instead.", url };
   }
 
+  if (business.emailOptedOutAt) {
+    await db.insert(activities).values({
+      businessId: site.businessId,
+      type: "review",
+      message: "Review link created, but the business has opted out of emails. Copy the link instead.",
+    });
+    return { ok: false, message: "Review link created, but this business has opted out of emails. Copy the link instead.", url };
+  }
+
   const mail = composeReviewRequestEmail(business, url, settings);
   if (!isSmtpConfigured(settings)) {
     await logReviewEmail(site, sendTo, mail.subject, mail.text, "failed", "SMTP is not configured.");
@@ -242,6 +251,7 @@ export async function requestReview(siteId: number, opts: { sendEmail?: boolean 
       subject: mail.subject,
       text: mail.text,
       html: mail.html,
+      headers: mail.headers,
     });
     await logReviewEmail(site, sendTo, mail.subject, mail.text, "sent", "", info.messageId ?? "");
     await db.insert(activities).values({

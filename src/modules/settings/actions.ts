@@ -23,8 +23,6 @@ export async function saveSettingsAction(
     agencyWebsite: str(fd, "agencyWebsite").replace(/\/+$/, ""),
     publicBaseUrl: str(fd, "publicBaseUrl").replace(/\/+$/, ""),
     sitesRootDomain: str(fd, "sitesRootDomain").replace(/^https?:\/\//, "").replace(/\/+$/, ""),
-    emailSubject: str(fd, "emailSubject"),
-    emailBody: String(fd.get("emailBody") ?? "").trim(),
   };
   // Only overwrite the stored password when a new one is typed in.
   const pass = String(fd.get("smtpPass") ?? "");

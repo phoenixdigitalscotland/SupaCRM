@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/businesses", label: "Businesses", icon: "🏢" },
   { href: "/import", label: "Import", icon: "📥" },
   { href: "/templates", label: "Templates", icon: "🎨" },
+  { href: "/emails", label: "Emails", icon: "📧" },
   { href: "/outbox", label: "Outbox", icon: "✉️" },
   { href: "/requests", label: "Requests", icon: "🎨" },
   { href: "/export", label: "Export", icon: "📦" },

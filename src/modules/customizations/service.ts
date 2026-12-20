@@ -1,8 +1,10 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { businesses, customizationRequests, demoSites } from "@/db/schema";
+import { businesses, customizationRequests, demoSites, emailLogs } from "@/db/schema";
 import { saveContentPatchAction } from "@/modules/demos/actions";
-import { getSettings } from "@/modules/settings/service";
+import { getBaseUrl } from "@/modules/demos/service";
+import { composeChangesEmail } from "@/modules/email/compose";
+import { getSettings, isSmtpConfigured } from "@/modules/settings/service";
 import { applyModulePatch, isModuleId, normalizeModuleSelections } from "@/templates/modules";
 import type { SiteContentPatch } from "@/templates/types";
 import { createTransport } from "nodemailer";
@@ -87,25 +89,42 @@ export async function applyCustomizationRequest(
     .set({ status: "done", appliedAt: new Date(), featuresDone: req.features })
     .where(eq(customizationRequests.id, id));
 
-  // Email client/agency
+  // Email the client about the applied changes (unless they opted out).
   try {
     const settings = await getSettings();
-    if (settings.smtpHost && settings.mailFrom && req.business?.email) {
+    const client = req.business;
+    if (client?.email && !client.emailOptedOutAt && isSmtpConfigured(settings)) {
+      const base = await getBaseUrl(settings);
+      const url = `${base}/sites/${demo.slug}`;
+      const mail = composeChangesEmail(client, url, settings);
       const transport = createTransport({
         host: settings.smtpHost,
         port: Number(settings.smtpPort) || 587,
-        secure: settings.smtpSecure,
+        secure: settings.smtpSecure || Number(settings.smtpPort) === 465,
         auth: settings.smtpUser ? { user: settings.smtpUser, pass: settings.smtpPass } : undefined,
       });
-      await transport.sendMail({
+      const info = await transport.sendMail({
         from: settings.mailFrom,
-        to: req.business.email,
-        subject: `Your website changes are live`,
-        text: `Hi ${req.business.contactName || req.business.name},\n\nThe customization changes you requested have been applied to your demo site.\n\nView it here: ${process.env.PUBLIC_BASE_URL || "http://localhost:3000"}/sites/${req.demo?.slug}\n\nBest regards,\n${settings.agencyName}`,
+        to: client.email,
+        replyTo: settings.agencyEmail || undefined,
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
+        headers: mail.headers,
+      });
+      await db.insert(emailLogs).values({
+        businessId: client.id,
+        demoSiteId: demo.id,
+        toEmail: client.email,
+        subject: mail.subject,
+        body: mail.text,
+        status: "sent",
+        kind: "changes",
+        messageId: info.messageId ?? "",
       });
     }
   } catch {
-    // ignore
+    // Client notification is best-effort; the change itself has already been saved.
   }
 
   return { ok: true };

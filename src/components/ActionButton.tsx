@@ -11,6 +11,8 @@ export default function ActionButton({
   className,
   confirm,
   onDone,
+  disabled = false,
+  title,
 }: {
   action: () => Promise<ActionResult>;
   label: string;
@@ -18,6 +20,8 @@ export default function ActionButton({
   className: string;
   confirm?: string;
   onDone?: (r: ActionResult) => void;
+  disabled?: boolean;
+  title?: string;
 }) {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -27,7 +31,8 @@ export default function ActionButton({
       <button
         type="button"
         className={className}
-        disabled={pending}
+        disabled={disabled || pending}
+        title={title}
         onClick={() => {
           if (confirm && !window.confirm(confirm)) return;
           start(async () => {

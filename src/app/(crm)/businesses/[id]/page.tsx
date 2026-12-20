@@ -4,9 +4,10 @@ import BusinessForm from "@/components/BusinessForm";
 import ConfirmButton from "@/components/ConfirmButton";
 import DemoPanel from "@/components/DemoPanel";
 import ReviewPanel from "@/components/ReviewPanel";
-import { btn, Card, fmtDate, inputCls, PageHeader, STATUS_META, StatusBadge } from "@/components/ui";
+import SendWonEmailButton from "@/components/SendWonEmailButton";
+import { btn, Card, fmtDate, inputCls, Notice, PageHeader, STATUS_META, StatusBadge } from "@/components/ui";
 import { BUSINESS_STATUSES } from "@/db/schema";
-import { addNoteAction, deleteBusinessAction, setStatusAction } from "@/modules/businesses/actions";
+import { addNoteAction, deleteBusinessAction, setBusinessEmailOptOutAction, setStatusAction } from "@/modules/businesses/actions";
 import { sendFollowUpAction, sendLiveEmailAction, sendChangesAppliedEmailAction } from "@/modules/outreach/actions";
 import { getBusiness } from "@/modules/businesses/service";
 import { getDemoUrl } from "@/modules/demos/service";
@@ -30,6 +31,7 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
   const reviewUrl = demo ? await getReviewUrl(demo.id, demo.slug) : null;
   const reviews = demo ? await listSiteReviews(demo.id) : [];
   const sentCount = emails.filter((e) => e.status === "sent").length;
+  const optedOut = Boolean(business.emailOptedOutAt);
 
   return (
     <>
@@ -61,6 +63,7 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
               url={url}
               published={demo?.status === "published"}
               hasEmail={Boolean(business.email)}
+              optedOut={optedOut}
               alreadyEmailed={sentCount > 0}
               templates={templates.map((t) => ({ id: t.id, name: t.name }))}
               currentTemplateId={demo?.templateId ?? null}
@@ -74,6 +77,7 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
                 businessId={business.id}
                 reviewUrl={reviewUrl}
                 hasEmail={Boolean(business.email)}
+                optedOut={optedOut}
                 status={demo.reviewStatus}
                 reviewRequestedAt={demo.reviewRequestedAt}
                 reviewedAt={demo.reviewedAt}
@@ -97,17 +101,51 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
             </form>
           </Card>
 
-          <Card title="Lifecycle emails">
-            <div className="flex flex-wrap gap-2">
+          <Card title="Email consent" description="Clients can unsubscribe from any customer-facing email in one click.">
+            {optedOut ? (
+              <div className="space-y-3">
+                <Notice ok={false}>
+                  Opted out on {fmtDate(business.emailOptedOutAt)}. Automated and manual client emails are blocked until you re-enable them.
+                </Notice>
+                <form action={setBusinessEmailOptOutAction}>
+                  <input type="hidden" name="id" value={business.id} />
+                  <input type="hidden" name="optedOut" value="0" />
+                  <button className={btn.secondary} type="submit">Re-enable email</button>
+                </form>
+              </div>
+            ) : (
+              <form action={setBusinessEmailOptOutAction}>
+                <input type="hidden" name="id" value={business.id} />
+                <input type="hidden" name="optedOut" value="1" />
+                <ConfirmButton
+                  className={btn.small}
+                  message={`Mark ${business.name} as opted out of all CRM emails?`}
+                >
+                  Mark as opted out
+                </ConfirmButton>
+              </form>
+            )}
+          </Card>
+
+          <Card title="Lifecycle emails" description="Wording for each message is editable in Emails.">
+            {optedOut && (
+              <div className="mb-4">
+                <Notice ok={false}>
+                  This business has opted out. Re-enable email above before sending any of these messages.
+                </Notice>
+              </div>
+            )}
+            <div className="flex flex-wrap items-start gap-2">
               <form action={async () => { "use server"; await sendLiveEmailAction(business.id); }}>
-                <button className={btn.secondary} type="submit">Send live email</button>
+                <button className={btn.secondary} type="submit" disabled={optedOut}>Send live email</button>
               </form>
               <form action={async () => { "use server"; await sendChangesAppliedEmailAction(business.id); }}>
-                <button className={btn.secondary} type="submit">Send changes applied</button>
+                <button className={btn.secondary} type="submit" disabled={optedOut}>Send changes applied</button>
               </form>
               <form action={async () => { "use server"; await sendFollowUpAction(business.id); }}>
-                <button className={btn.secondary} type="submit">Send follow-up</button>
+                <button className={btn.secondary} type="submit" disabled={optedOut}>Send follow-up</button>
               </form>
+              <SendWonEmailButton businessId={business.id} disabled={optedOut} />
             </div>
           </Card>
 

@@ -68,6 +68,8 @@ export const businesses = pgTable(
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
     lastFollowUpAt: timestamp("last_follow_up_at"),
     followUpCount: integer("follow_up_count").notNull().default(0),
+    /** Timestamp when the business/client opted out of CRM emails. Null means subscribed. */
+    emailOptedOutAt: timestamp("email_opted_out_at"),
   },
   (t) => [
     index("businesses_category_idx").on(t.category),
@@ -152,7 +154,7 @@ export const emailLogs = pgTable(
     subject: text("subject").notNull(),
     body: text("body").notNull().default(""),
     status: text("status").$type<"sent" | "failed">().notNull(),
-    kind: text("kind").$type<"demo" | "live" | "changes" | "followup" | "review">().notNull().default("demo"),
+    kind: text("kind").$type<"demo" | "live" | "changes" | "followup" | "review" | "won">().notNull().default("demo"),
     error: text("error").notNull().default(""),
     messageId: text("message_id").notNull().default(""),
     createdAt: timestamp("created_at").notNull().defaultNow(),

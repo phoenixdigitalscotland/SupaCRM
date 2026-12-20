@@ -53,13 +53,6 @@ export default function SettingsForm({ s, hasPassword }: { s: Public; hasPasswor
           </div>
         </Card>
 
-        <Card title="Outreach email template" description="Tokens: {{business}} {{contact}} {{agency}} {{link}} {{city}}">
-          <div className="space-y-4">
-            <Field label="Subject"><input name="emailSubject" defaultValue={s.emailSubject} className={inputCls} /></Field>
-            <Field label="Body"><textarea name="emailBody" rows={12} defaultValue={s.emailBody} className={inputCls} /></Field>
-          </div>
-        </Card>
-
         <div className="flex flex-wrap items-center gap-3">
           <button className={btn.primary} disabled={pending} type="submit">{pending ? "Saving…" : "Save settings"}</button>
           {state && <Notice ok={state.ok}>{state.message}</Notice>}

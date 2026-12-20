@@ -47,6 +47,7 @@ export default async function TemplatePreviewPage({ params }: Props) {
     updatedAt: new Date(),
     lastFollowUpAt: null,
     followUpCount: 0,
+    emailOptedOutAt: null,
   };
   const model = buildSiteModel(sample, template, label);
   return (

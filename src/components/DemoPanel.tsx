@@ -12,6 +12,7 @@ export default function DemoPanel({
   url,
   published,
   hasEmail,
+  optedOut,
   alreadyEmailed,
   templates,
   currentTemplateId,
@@ -21,6 +22,7 @@ export default function DemoPanel({
   url: string | null;
   published: boolean;
   hasEmail: boolean;
+  optedOut: boolean;
   alreadyEmailed: boolean;
   templates: { id: string; name: string }[];
   currentTemplateId: string | null;
@@ -69,9 +71,12 @@ export default function DemoPanel({
           pendingLabel="Sending…"
           confirm={alreadyEmailed ? "You've already emailed this business. Send again?" : undefined}
           action={() => sendDemoEmailAction(businessId)}
+          disabled={optedOut}
+          title={optedOut ? "Re-enable email on the business record first." : undefined}
         />
       </div>
       {!hasEmail && <p className="text-xs text-amber-700">Add an email address to this business before sending.</p>}
+      {optedOut && <p className="text-xs text-red-600">This business opted out of emails. Re-enable email on the business record to send the demo link.</p>}
 
       {url && (
         <div className="border-t border-slate-100 pt-3 space-y-2">

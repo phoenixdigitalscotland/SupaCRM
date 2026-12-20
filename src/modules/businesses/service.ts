@@ -77,6 +77,18 @@ export async function addNote(id: number, message: string) {
   await db.insert(activities).values({ businessId: id, type: "note", message });
 }
 
+export async function setEmailOptOut(id: number, optedOut: boolean): Promise<void> {
+  await db
+    .update(businesses)
+    .set({ emailOptedOutAt: optedOut ? new Date() : null, updatedAt: new Date() })
+    .where(eq(businesses.id, id));
+  await db.insert(activities).values({
+    businessId: id,
+    type: "consent",
+    message: optedOut ? "Opted out of CRM emails." : "Email marketing re-enabled by admin.",
+  });
+}
+
 export interface ListParams {
   q?: string;
   category?: string;

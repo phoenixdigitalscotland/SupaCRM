@@ -1,0 +1,1 @@
+ALTER TABLE "businesses" ADD COLUMN "email_opted_out_at" timestamp;

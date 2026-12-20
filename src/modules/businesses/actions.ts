@@ -9,6 +9,7 @@ import {
   createBusiness,
   deleteBusinesses,
   importFromCsv,
+  setEmailOptOut,
   setStatus,
   updateBusiness,
   type BusinessInput,
@@ -63,6 +64,14 @@ export async function setStatusAction(fd: FormData): Promise<void> {
   const id = Number(fd.get("id"));
   await setStatus(id, status);
   revalidatePath("/", "layout");
+}
+
+export async function setBusinessEmailOptOutAction(fd: FormData): Promise<void> {
+  const id = Number(fd.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return;
+  await setEmailOptOut(id, String(fd.get("optedOut") ?? "") === "1");
+  revalidatePath("/", "layout");
+  revalidatePath(`/businesses/${id}`);
 }
 
 export async function addNoteAction(fd: FormData): Promise<void> {

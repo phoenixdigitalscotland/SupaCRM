@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
 import { generateDemo, setDemoStatus } from "@/modules/demos/service";
-import { sendDemoEmail, sendLiveEmail, sendChangesAppliedEmail, sendFollowUpEmail, bulkFollowUp } from "@/modules/email/service";
+import { sendDemoEmail, sendLiveEmail, sendChangesAppliedEmail, sendFollowUpEmail, sendWonEmail, bulkFollowUp } from "@/modules/email/service";
 
 export async function generateDemoAction(
   businessId: number,
@@ -79,6 +79,12 @@ export async function sendChangesAppliedEmailAction(businessId: number): Promise
 
 export async function sendFollowUpAction(businessId: number): Promise<ActionResult> {
   const res = await sendFollowUpEmail(businessId);
+  revalidatePath("/", "layout");
+  return res;
+}
+
+export async function sendWonEmailAction(businessId: number): Promise<ActionResult> {
+  const res = await sendWonEmail(businessId);
   revalidatePath("/", "layout");
   return res;
 }

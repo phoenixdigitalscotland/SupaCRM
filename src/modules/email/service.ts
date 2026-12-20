@@ -4,7 +4,14 @@ import { db } from "@/db";
 import { activities, businesses, emailLogs } from "@/db/schema";
 import { buildDemoUrl, generateDemo, getBaseUrl, getDemoBySlug, getDemoForBusiness, getDemoUrl } from "@/modules/demos/service";
 import { getSettings, isSmtpConfigured, type AppSettings } from "@/modules/settings/service";
-import { composeDemoEmail, composeLiveEmail, composeChangesEmail, composeFollowUpEmail } from "./compose";
+import {
+  composeChangesEmail,
+  composeDemoEmail,
+  composeFollowUpEmail,
+  composeLiveEmail,
+  composeWonEmail,
+} from "./compose";
+import { generateContractPdf, generateInvoicePdf } from "./pdf";
 
 function createTransport(s: AppSettings) {
   const port = Number(s.smtpPort) || 587;
@@ -54,6 +61,13 @@ export interface SendResult {
   url?: string;
 }
 
+function optOutResult(business: { name: string }): SendResult {
+  return {
+    ok: false,
+    message: `${business.name} has opted out of emails. Re-enable email on the business record to send again.`,
+  };
+}
+
 /**
  * Send the demo-website email to a business. Generates the demo first if it doesn't exist.
  * Every attempt is written to email_logs and the activity timeline.
@@ -62,6 +76,7 @@ export async function sendDemoEmail(businessId: number): Promise<SendResult> {
   const [business] = await db.select().from(businesses).where(eq(businesses.id, businessId));
   if (!business) return { ok: false, message: "Business not found." };
   if (!business.email.trim()) return { ok: false, message: `${business.name}: no email address.` };
+  if (business.emailOptedOutAt) return optOutResult(business);
 
   const settings = await getSettings();
   let demo = await getDemoForBusiness(businessId);
@@ -98,6 +113,7 @@ export async function sendDemoEmail(businessId: number): Promise<SendResult> {
       subject: mail.subject,
       text: mail.text,
       html: mail.html,
+      headers: mail.headers,
     });
     await log("sent", "", info.messageId ?? "");
     await db.insert(activities).values({
@@ -125,6 +141,7 @@ export async function sendLiveEmail(businessId: number): Promise<SendResult> {
   const [business] = await db.select().from(businesses).where(eq(businesses.id, businessId));
   if (!business) return { ok: false, message: "Business not found." };
   if (!business.email.trim()) return { ok: false, message: `${business.name}: no email address.` };
+  if (business.emailOptedOutAt) return optOutResult(business);
 
   const settings = await getSettings();
   const demo = await getDemoForBusiness(businessId);
@@ -143,7 +160,7 @@ export async function sendLiveEmail(businessId: number): Promise<SendResult> {
     return { ok: false, message: error, url };
   }
   try {
-    const info = await createTransport(settings).sendMail({ from: settings.mailFrom, to: business.email, replyTo: settings.agencyEmail || undefined, subject: mail.subject, text: mail.text, html: mail.html });
+    const info = await createTransport(settings).sendMail({ from: settings.mailFrom, to: business.email, replyTo: settings.agencyEmail || undefined, subject: mail.subject, text: mail.text, html: mail.html, headers: mail.headers });
     await log("sent", "", info.messageId ?? "");
     await db.insert(activities).values({ businessId, type: "email", message: `Emailed live link to ${business.email}.` });
     return { ok: true, message: `Sent to ${business.email}.`, url };
@@ -158,6 +175,7 @@ export async function sendChangesAppliedEmail(businessId: number): Promise<SendR
   const [business] = await db.select().from(businesses).where(eq(businesses.id, businessId));
   if (!business) return { ok: false, message: "Business not found." };
   if (!business.email.trim()) return { ok: false, message: `${business.name}: no email address.` };
+  if (business.emailOptedOutAt) return optOutResult(business);
 
   const settings = await getSettings();
   const demo = await getDemoForBusiness(businessId);
@@ -176,7 +194,7 @@ export async function sendChangesAppliedEmail(businessId: number): Promise<SendR
     return { ok: false, message: error, url };
   }
   try {
-    const info = await createTransport(settings).sendMail({ from: settings.mailFrom, to: business.email, replyTo: settings.agencyEmail || undefined, subject: mail.subject, text: mail.text, html: mail.html });
+    const info = await createTransport(settings).sendMail({ from: settings.mailFrom, to: business.email, replyTo: settings.agencyEmail || undefined, subject: mail.subject, text: mail.text, html: mail.html, headers: mail.headers });
     await log("sent", "", info.messageId ?? "");
     await db.insert(activities).values({ businessId, type: "email", message: `Emailed changes-applied notice to ${business.email}.` });
     return { ok: true, message: `Sent to ${business.email}.`, url };
@@ -191,6 +209,7 @@ export async function sendFollowUpEmail(businessId: number): Promise<SendResult>
   const [business] = await db.select().from(businesses).where(eq(businesses.id, businessId));
   if (!business) return { ok: false, message: "Business not found." };
   if (!business.email.trim()) return { ok: false, message: `${business.name}: no email address.` };
+  if (business.emailOptedOutAt) return optOutResult(business);
 
   const settings = await getSettings();
   const max = Number(settings.followupMax) || 3;
@@ -214,10 +233,75 @@ export async function sendFollowUpEmail(businessId: number): Promise<SendResult>
     return { ok: false, message: error, url };
   }
   try {
-    const info = await createTransport(settings).sendMail({ from: settings.mailFrom, to: business.email, replyTo: settings.agencyEmail || undefined, subject: mail.subject, text: mail.text, html: mail.html });
+    const info = await createTransport(settings).sendMail({ from: settings.mailFrom, to: business.email, replyTo: settings.agencyEmail || undefined, subject: mail.subject, text: mail.text, html: mail.html, headers: mail.headers });
     await log("sent", "", info.messageId ?? "");
     await db.update(businesses).set({ lastFollowUpAt: new Date(), followUpCount: (business.followUpCount ?? 0) + 1, updatedAt: new Date() }).where(eq(businesses.id, businessId));
     await db.insert(activities).values({ businessId, type: "email", message: `Sent follow-up #${(business.followUpCount ?? 0) + 1} to ${business.email}.` });
+    return { ok: true, message: `Sent to ${business.email}.`, url };
+  } catch (e) {
+    const error = e instanceof Error ? e.message : "Unknown SMTP error";
+    await log("failed", error);
+    return { ok: false, message: `${business.name}: ${error}`, url };
+  }
+}
+
+export async function sendWonEmail(businessId: number): Promise<SendResult> {
+  const [business] = await db.select().from(businesses).where(eq(businesses.id, businessId));
+  if (!business) return { ok: false, message: "Business not found." };
+  if (!business.email.trim()) return { ok: false, message: `${business.name}: no email address.` };
+  if (business.emailOptedOutAt) return optOutResult(business);
+
+  const settings = await getSettings();
+  const demo = await getDemoForBusiness(businessId);
+  const url = demo ? await getDemoUrl(demo.slug) : (settings.publicBaseUrl || process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, "");
+  const invoiceNumber = `INV-${new Date().getFullYear()}-${String(business.id).padStart(4, "0")}`;
+  const mail = composeWonEmail(business, url, settings, invoiceNumber);
+
+  const log = async (status: "sent" | "failed", error = "", messageId = "") => {
+    await db.insert(emailLogs).values({
+      businessId,
+      demoSiteId: demo?.id ?? null,
+      toEmail: business.email,
+      subject: mail.subject,
+      body: mail.text,
+      status,
+      kind: "won",
+      error,
+      messageId,
+    });
+  };
+
+  if (!isSmtpConfigured(settings)) {
+    const error = "SMTP is not configured.";
+    await log("failed", error);
+    return { ok: false, message: error, url };
+  }
+
+  try {
+    const [contract, invoice] = await Promise.all([
+      generateContractPdf(business, settings, url),
+      generateInvoicePdf(business, settings, url, invoiceNumber),
+    ]);
+    const safeName = business.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "client";
+    const info = await createTransport(settings).sendMail({
+      from: settings.mailFrom,
+      to: business.email,
+      replyTo: settings.agencyEmail || undefined,
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
+      headers: mail.headers,
+      attachments: [
+        { filename: `contract-${safeName}.pdf`, content: contract, contentType: "application/pdf" },
+        { filename: `invoice-${safeName}.pdf`, content: invoice, contentType: "application/pdf" },
+      ],
+    });
+    await log("sent", "", info.messageId ?? "");
+    await db.insert(activities).values({
+      businessId,
+      type: "email",
+      message: `Sent contract and invoice (${invoiceNumber}) to ${business.email}.`,
+    });
     return { ok: true, message: `Sent to ${business.email}.`, url };
   } catch (e) {
     const error = e instanceof Error ? e.message : "Unknown SMTP error";

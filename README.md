@@ -123,6 +123,7 @@ ADMIN_PASSWORD=replace-with-strong-password
 CRON_SECRET=replace-with-random-secret
 DEMO_MODULES_SECRET=replace-with-random-secret
 REVIEW_TOKEN_SECRET=replace-with-random-secret
+UNSUBSCRIBE_TOKEN_SECRET=replace-with-random-secret
 ```
 
 For full-capacity local/production setup, also configure SMTP, agency details, base URL, auth, and follow-up settings (see [Environment variables](#environment-variables)).
@@ -193,6 +194,7 @@ You should also be able to load the dashboard at `/` and create a business.
 | `CRON_SECRET` | Recommended / required for cron | Bearer token for `GET /api/cron/followups`. Also used as a fallback signing secret. |
 | `DEMO_MODULES_SECRET` | Recommended | Signs the short-lived token used by demo module autosave (`/api/site-modules`). Falls back to `CRON_SECRET`. |
 | `REVIEW_TOKEN_SECRET` | Recommended | Signs client review magic links. Falls back to `DEMO_MODULES_SECRET` → `CRON_SECRET`. In production, a review secret must resolve. |
+| `UNSUBSCRIBE_TOKEN_SECRET` | Optional | Signs the one-click unsubscribe links included in client emails. Falls back to `REVIEW_TOKEN_SECRET` (already required in production). Set it separately if you want to rotate unsubscribe links independently, and keep it stable so old emails stay unsubscribable. |
 
 ### SMTP / outreach
 
@@ -366,10 +368,16 @@ From a business detail page you can send:
 - **Live email**
 - **Changes applied** email
 - **Follow-up** email
+- **Contract & invoice** email (manual; attaches two generated PDFs)
+
+The **Emails** page (`/emails`) edits the wording of all six client-facing messages plus the contract and invoice document templates. Available placeholders are shown beside each field. Internal agency notifications (review responses, customization requests) do not use these templates and never contain an unsubscribe link.
+
+Every customer-facing email includes a one-click unsubscribe link and a `List-Unsubscribe` header. Clicking it marks the business as opted out, logs the consent change on its activity timeline, and blocks all further automated and manual client emails. An admin can re-enable email from the business detail page. Set `UNSUBSCRIBE_TOKEN_SECRET` in production so old links stay valid across deploys.
 
 Bulk actions from the business list:
 - Generate demos
 - Generate & email demos
+- Send follow-ups
 
 All sends are logged in **Outbox** (`/outbox`) with status and error details.
 
@@ -516,6 +524,8 @@ ADMIN_PASSWORD=replace-with-very-strong-password
 CRON_SECRET=replace-with-random-secret
 DEMO_MODULES_SECRET=replace-with-random-secret
 REVIEW_TOKEN_SECRET=replace-with-random-secret
+# Optional (falls back to REVIEW_TOKEN_SECRET)
+UNSUBSCRIBE_TOKEN_SECRET=replace-with-random-secret
 
 # App DB connection (db = compose service name)
 DATABASE_URL=postgresql://postgres:replace-with-db-password@db:5432/app_db

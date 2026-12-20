@@ -8,7 +8,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader
         title="Settings"
-        description="Connect your SMTP provider, set how demo links are generated and customise the outreach email."
+        description="Connect your SMTP provider, set your agency details and control how demo links are generated. Email wording lives in Emails."
       />
       <SettingsForm s={rest} hasPassword={Boolean(smtpPass)} />
     </>

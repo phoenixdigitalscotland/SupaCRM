@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses } from "@/db/schema";
 import { getSettings } from "@/modules/settings/service";
@@ -26,7 +26,7 @@ export async function GET(req: Request) {
   const candidates = await db
     .select()
     .from(businesses)
-    .where(inArray(businesses.status, ["lead", "demo_ready", "contacted", "replied"]));
+    .where(and(inArray(businesses.status, ["lead", "demo_ready", "contacted", "replied"]), isNull(businesses.emailOptedOutAt)));
 
   const eligible = candidates.filter((b) => {
     if (!b.email.trim()) return false;
