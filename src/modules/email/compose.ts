@@ -16,6 +16,7 @@ import {
   type AppSettings,
 } from "@/modules/settings/service";
 import { withCustomerEmailFooter } from "./footer";
+import { withEmailSignature } from "./signature";
 import { templateVars } from "./template-vars";
 import type { SiteModules } from "@/templates/types";
 
@@ -27,6 +28,8 @@ export interface ComposedEmail {
   text: string;
   html: string;
   headers?: Record<string, string>;
+  /** Signed token persisted on the email log so opens can be attributed. */
+  trackingToken?: string;
 }
 
 function htmlFromText(text: string, link?: string): string {
@@ -200,5 +203,5 @@ export function composeReviewNoticeEmail(
 ${comment ? `<blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #4f46e5;background:#f8fafc;color:#1f2937">${esc(comment).replace(/\n/g, "<br/>")}</blockquote>` : ""}
 <p><a href="${esc(reviewUrl)}">Open the review page</a></p>
 <p style="color:#6b7280;font-size:12px">Notification from ${esc(settings.agencyName)}.</p>`;
-  return { subject, text, html };
+  return withEmailSignature({ subject, text, html });
 }

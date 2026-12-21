@@ -11,6 +11,7 @@ export async function getDashboard() {
     .select({
       sent: sql<number>`count(*) filter (where ${emailLogs.status} = 'sent')::int`,
       failed: sql<number>`count(*) filter (where ${emailLogs.status} = 'failed')::int`,
+      opened: sql<number>`count(*) filter (where ${emailLogs.openedAt} is not null)::int`,
     })
     .from(emailLogs);
   const pipeline = await db
@@ -30,6 +31,8 @@ export async function getDashboard() {
       name: businesses.name,
       toEmail: emailLogs.toEmail,
       status: emailLogs.status,
+      openedAt: emailLogs.openedAt,
+      openCount: emailLogs.openCount,
       createdAt: emailLogs.createdAt,
     })
     .from(emailLogs)
@@ -43,5 +46,5 @@ export async function getDashboard() {
     .orderBy(desc(demoSites.views))
     .limit(5);
 
-  return { total, demos: demoAgg.demos, views: demoAgg.views, sent: mailAgg?.sent ?? 0, failed: mailAgg?.failed ?? 0, pipeline, byCategory, recentEmails, topDemos };
+  return { total, demos: demoAgg.demos, views: demoAgg.views, sent: mailAgg?.sent ?? 0, failed: mailAgg?.failed ?? 0, opened: mailAgg?.opened ?? 0, pipeline, byCategory, recentEmails, topDemos };
 }

@@ -121,6 +121,7 @@ export async function applyCustomizationRequest(
         status: "sent",
         kind: "changes",
         messageId: info.messageId ?? "",
+        trackingToken: mail.trackingToken,
       });
     }
   } catch {

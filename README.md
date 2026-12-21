@@ -15,7 +15,7 @@ SiteReach is a self-hosted **CRM, demo-website generator, outreach tool, client 
 - **Add-on modules** — enable per-site modules (booking, payments placeholder, quote generator, chatbot, advanced forms, blog, newsletter). Module changes autosave immediately on the client demo.
 - **Client customization dialog** — a floating “Customize my site” dialog on demo/published sites lets clients request branding/features and toggle modules.
 - **Publish / go-live / rollback** — snapshot the draft for review, mark live (immutable snapshot), and roll back to a saved version.
-- **Email outreach** — send demo/live/changes-applied/follow-up emails via SMTP, with an outbox log and failure details.
+- **Email outreach** — send demo/live/changes-applied/follow-up emails via SMTP, with an outbox log, open tracking, and failure details.
 - **Automated follow-ups** — cron endpoint sends follow-ups to eligible leads on a configurable cadence.
 - **Client approval portal** — send a signed 30-day magic review link; clients can approve, request changes, or ask a question. Approvals reset automatically when the site changes.
 - **PHP export** — download a deployable ZIP (static HTML + PHP handlers + MySQL schema/config) for hosting on a regular PHP/Apache server.
@@ -195,6 +195,7 @@ You should also be able to load the dashboard at `/` and create a business.
 | `DEMO_MODULES_SECRET` | Recommended | Signs the short-lived token used by demo module autosave (`/api/site-modules`). Falls back to `CRON_SECRET`. |
 | `REVIEW_TOKEN_SECRET` | Recommended | Signs client review magic links. Falls back to `DEMO_MODULES_SECRET` → `CRON_SECRET`. In production, a review secret must resolve. |
 | `UNSUBSCRIBE_TOKEN_SECRET` | Optional | Signs the one-click unsubscribe links included in client emails. Falls back to `REVIEW_TOKEN_SECRET` (already required in production). Set it separately if you want to rotate unsubscribe links independently, and keep it stable so old emails stay unsubscribable. |
+| `EMAIL_OPEN_TOKEN_SECRET` | Optional | Signs the 1×1 open-tracking pixel URLs. Falls back to `REVIEW_TOKEN_SECRET` → `DEMO_MODULES_SECRET` → `CRON_SECRET`. Keep it stable so old emails keep tracking correctly. |
 
 ### SMTP / outreach
 
@@ -375,14 +376,16 @@ From a business detail page you can send:
 
 The **Emails** page (`/emails`) edits the wording of all six client-facing messages plus the contract and invoice document templates. Available placeholders are shown beside each field. Internal agency notifications (review responses, customization requests) do not use these templates and never contain an unsubscribe link.
 
-Every customer-facing email includes a one-click unsubscribe link and a `List-Unsubscribe` header. Clicking it marks the business as opted out, logs the consent change on its activity timeline, and blocks all further automated and manual client emails. An admin can re-enable email from the business detail page. Set `UNSUBSCRIBE_TOKEN_SECRET` in production so old links stay valid across deploys.
+Every customer-facing email includes the shared Phoenix Digital Scotland HTML signature, followed by a one-click unsubscribe link and a `List-Unsubscribe` header. Internal notifications and the SMTP test email also carry the signature but never gain an unsubscribe section. Clicking unsubscribe marks the business as opted out, logs the consent change on its activity timeline, and blocks all further automated and manual client emails. An admin can re-enable email from the business detail page. Set `UNSUBSCRIBE_TOKEN_SECRET` in production so old links stay valid across deploys.
+
+Client-facing HTML emails also contain a signed 1×1 open-tracking pixel (`/api/email/open/[token]`). The first open is timestamped on the email log and subsequent opens are counted; the status appears as **Opened** in Outbox, the dashboard, and the business detail page. Tracking is best-effort (image blocking or privacy proxies can prevent it) and never blocks delivery. Set `EMAIL_OPEN_TOKEN_SECRET` in production so old tracking links stay valid.
 
 Bulk actions from the business list:
 - Generate demos
 - Generate & email demos
 - Send follow-ups
 
-All sends are logged in **Outbox** (`/outbox`) with status and error details.
+All sends are logged in **Outbox** (`/outbox`) with delivery status, open time/count, and error details.
 
 ### 10. Handle requests
 

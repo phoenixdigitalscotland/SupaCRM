@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
+import EmailStatus from "@/components/EmailStatus";
 import { Card, fmtDate, PageHeader } from "@/components/ui";
 import { db } from "@/db";
 import { businesses, emailLogs } from "@/db/schema";
@@ -15,6 +16,8 @@ export default async function OutboxPage() {
       status: emailLogs.status,
       kind: emailLogs.kind,
       error: emailLogs.error,
+      openedAt: emailLogs.openedAt,
+      openCount: emailLogs.openCount,
       createdAt: emailLogs.createdAt,
     })
     .from(emailLogs)
@@ -35,12 +38,13 @@ export default async function OutboxPage() {
                 <th className="px-3 py-3">Subject</th>
                 <th className="px-3 py-3">Type</th>
                 <th className="px-3 py-3">Status</th>
+                <th className="px-3 py-3">Opened</th>
                 <th className="px-3 py-3">When</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-500">No emails sent yet.</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-500">No emails sent yet.</td></tr>
               )}
               {rows.map((r) => (
                 <tr key={r.id} className="align-top">
@@ -49,8 +53,11 @@ export default async function OutboxPage() {
                   <td className="px-3 py-3 text-slate-600">{r.subject}</td>
                   <td className="px-3 py-3 text-xs text-slate-500">{r.kind ?? "demo"}</td>
                   <td className="px-3 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${r.status === "sent" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>{r.status}</span>
+                    <EmailStatus status={r.status} openedAt={r.openedAt} openCount={r.openCount} />
                     {r.error && <div className="mt-1 max-w-xs text-xs text-red-600">{r.error}</div>}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-xs text-slate-500">
+                    {r.openedAt ? fmtDate(r.openedAt) : "—"}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 text-xs text-slate-500">{fmtDate(r.createdAt)}</td>
                 </tr>

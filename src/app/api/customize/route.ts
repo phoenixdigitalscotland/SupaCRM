@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { customizationRequests, demoSites } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getSettings } from "@/modules/settings/service";
+import { withEmailSignature } from "@/modules/email/signature";
 import { createTransport } from "nodemailer";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,9 @@ const FEATURES = [
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_REQUESTS = 8;
 const attempts = new Map<string, { count: number; resetAt: number }>();
+
+const escHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function clientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");
@@ -183,12 +187,19 @@ export async function POST(req: Request) {
         auth: settings.smtpUser ? { user: settings.smtpUser, pass: settings.smtpPass } : undefined,
       });
       const featureList = features.length ? features.join(", ") : "none";
+      const text = `Demo: ${slug}\nBusiness ID: ${demo.businessId}\nReady for content customisation: ${readyForContent ? "yes" : "no"}\n\nLogo: ${logoUrl ? "provided" : "none"}\nPrimary color: ${primaryColor || "default"}\nAccent color: ${accentColor || "default"}\nHeading font: ${headingFont || "default"}\nBody font: ${bodyFont || "default"}\nCustom font: ${customFontName ? `${customFontName} (${customFontLicenseConfirmed ? "license confirmed" : "license NOT confirmed"})` : "none"}\nFeatures: ${featureList}\n\nExtra request:\n${extraRequest || "(none)"}\n`;
+      const mail = withEmailSignature({
+        subject: `${readyForContent ? "Ready for content customisation" : "New customization request"}: ${demo.slug}`,
+        text,
+        html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1f2937"><pre style="white-space:pre-wrap;margin:0 0 16px;font:inherit;line-height:1.6">${escHtml(text)}</pre></div>`,
+      });
       await transport.sendMail({
         from: settings.mailFrom,
         to: settings.agencyEmail || "hello@phoenixdigitalscotland.co.uk",
         replyTo: settings.agencyEmail || undefined,
-        subject: `${readyForContent ? "Ready for content customisation" : "New customization request"}: ${demo.slug}`,
-        text: `Demo: ${slug}\nBusiness ID: ${demo.businessId}\nReady for content customisation: ${readyForContent ? "yes" : "no"}\n\nLogo: ${logoUrl ? "provided" : "none"}\nPrimary color: ${primaryColor || "default"}\nAccent color: ${accentColor || "default"}\nHeading font: ${headingFont || "default"}\nBody font: ${bodyFont || "default"}\nCustom font: ${customFontName ? `${customFontName} (${customFontLicenseConfirmed ? "license confirmed" : "license NOT confirmed"})` : "none"}\nFeatures: ${featureList}\n\nExtra request:\n${extraRequest || "(none)"}\n`,
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
       });
     }
   } catch {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BUSINESS_STATUSES } from "@/db/schema";
+import EmailStatus from "@/components/EmailStatus";
 import { btn, Card, fmtDate, PageHeader, Stat, STATUS_META } from "@/components/ui";
 import { getDashboard } from "@/modules/dashboard/service";
 import { listCategories } from "@/modules/templates/service";
@@ -34,7 +35,11 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Businesses" value={d.total} />
         <Stat label="Demo sites live" value={d.demos} />
-        <Stat label="Emails sent" value={d.sent} hint={d.failed ? `${d.failed} failed` : undefined} />
+        <Stat
+          label="Emails sent"
+          value={d.sent}
+          hint={[d.opened ? `${d.opened} opened` : "", d.failed ? `${d.failed} failed` : ""].filter(Boolean).join(" · ") || undefined}
+        />
         <Stat label="Demo views" value={d.views} />
       </div>
 
@@ -103,7 +108,7 @@ export default async function DashboardPage() {
                     <Link href={`/businesses/${e.businessId}`} className="block truncate font-medium text-slate-700 hover:text-indigo-600">{e.name}</Link>
                     <span className="block truncate text-xs text-slate-500">{e.toEmail} · {fmtDate(e.createdAt)}</span>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${e.status === "sent" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>{e.status}</span>
+                  <div className="shrink-0"><EmailStatus status={e.status} openedAt={e.openedAt} openCount={e.openCount} /></div>
                 </li>
               ))}
             </ul>

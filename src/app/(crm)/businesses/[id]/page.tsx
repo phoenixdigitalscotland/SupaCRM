@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import BusinessForm from "@/components/BusinessForm";
 import ConfirmButton from "@/components/ConfirmButton";
 import DemoPanel from "@/components/DemoPanel";
+import EmailStatus from "@/components/EmailStatus";
 import ReviewPanel from "@/components/ReviewPanel";
 import SendWonEmailButton from "@/components/SendWonEmailButton";
 import { btn, Card, fmtDate, inputCls, Notice, PageHeader, STATUS_META, StatusBadge } from "@/components/ui";
@@ -158,7 +159,7 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
                   <li key={e.id} className="py-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate font-medium text-slate-800">{e.subject}</span>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${e.status === "sent" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>{e.status}</span>
+                      <div className="shrink-0"><EmailStatus status={e.status} openedAt={e.openedAt} openCount={e.openCount} /></div>
                     </div>
                     <div className="text-xs text-slate-500">{e.toEmail} · {fmtDate(e.createdAt)}</div>
                     {e.error && <div className="mt-1 text-xs text-red-600">{e.error}</div>}

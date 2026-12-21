@@ -15,6 +15,7 @@ function isPublicPath(pathname: string): boolean {
     pathname.startsWith("/review/") ||
     pathname.startsWith("/api/review/") ||
     pathname.startsWith("/api/unsubscribe/") ||
+    pathname.startsWith("/api/email/open/") ||
     pathname === "/api/site-modules" ||
     pathname === "/api/site-theme" ||
     pathname === "/api/customize" ||

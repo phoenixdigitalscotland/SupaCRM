@@ -12,6 +12,7 @@ import {
   composeWonEmail,
 } from "./compose";
 import { generateContractPdf, generateInvoicePdf } from "./pdf";
+import { withEmailSignature } from "./signature";
 import { applyPatch } from "@/modules/demos/content";
 
 function createTransport(s: AppSettings) {
@@ -44,11 +45,17 @@ export async function sendTestEmail(to: string): Promise<{ ok: boolean; message:
   const s = await getSettings();
   if (!isSmtpConfigured(s)) return { ok: false, message: "SMTP is not configured yet." };
   try {
+    const mail = withEmailSignature({
+      subject: "SiteReach test email",
+      text: "Your SMTP settings work. You're ready to send demo websites!",
+      html: `<p style="font-size:16px;line-height:1.6;color:#1f2937">Your SMTP settings work. You're ready to send demo websites!</p>`,
+    });
     await createTransport(s).sendMail({
       from: s.mailFrom,
       to,
-      subject: "SiteReach test email",
-      text: "Your SMTP settings work. You're ready to send demo websites!",
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
     });
     return { ok: true, message: `Test email sent to ${to}.` };
   } catch (e) {
@@ -97,6 +104,7 @@ export async function sendDemoEmail(businessId: number): Promise<SendResult> {
       kind: "demo",
       error,
       messageId,
+      trackingToken: mail.trackingToken,
     });
   };
 
@@ -152,7 +160,7 @@ export async function sendLiveEmail(businessId: number): Promise<SendResult> {
   const mail = composeLiveEmail(business, url, settings);
 
   const log = async (status: "sent" | "failed", error = "", messageId = "") => {
-    await db.insert(emailLogs).values({ businessId, demoSiteId: demo!.id, toEmail: business.email, subject: mail.subject, body: mail.text, status, kind: "live", error, messageId });
+    await db.insert(emailLogs).values({ businessId, demoSiteId: demo!.id, toEmail: business.email, subject: mail.subject, body: mail.text, status, kind: "live", error, messageId, trackingToken: mail.trackingToken });
   };
 
   if (!isSmtpConfigured(settings)) {
@@ -186,7 +194,7 @@ export async function sendChangesAppliedEmail(businessId: number): Promise<SendR
   const mail = composeChangesEmail(business, url, settings);
 
   const log = async (status: "sent" | "failed", error = "", messageId = "") => {
-    await db.insert(emailLogs).values({ businessId, demoSiteId: demo!.id, toEmail: business.email, subject: mail.subject, body: mail.text, status, kind: "changes", error, messageId });
+    await db.insert(emailLogs).values({ businessId, demoSiteId: demo!.id, toEmail: business.email, subject: mail.subject, body: mail.text, status, kind: "changes", error, messageId, trackingToken: mail.trackingToken });
   };
 
   if (!isSmtpConfigured(settings)) {
@@ -225,7 +233,7 @@ export async function sendFollowUpEmail(businessId: number): Promise<SendResult>
   const mail = composeFollowUpEmail(business, url, settings);
 
   const log = async (status: "sent" | "failed", error = "", messageId = "") => {
-    await db.insert(emailLogs).values({ businessId, demoSiteId: demo!.id, toEmail: business.email, subject: mail.subject, body: mail.text, status, kind: "followup", error, messageId });
+    await db.insert(emailLogs).values({ businessId, demoSiteId: demo!.id, toEmail: business.email, subject: mail.subject, body: mail.text, status, kind: "followup", error, messageId, trackingToken: mail.trackingToken });
   };
 
   if (!isSmtpConfigured(settings)) {
@@ -270,6 +278,7 @@ export async function sendWonEmail(businessId: number): Promise<SendResult> {
       kind: "won",
       error,
       messageId,
+      trackingToken: mail.trackingToken,
     });
   };
 

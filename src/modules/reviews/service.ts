@@ -117,6 +117,7 @@ async function logReviewEmail(
   status: "sent" | "failed",
   error = "",
   messageId = "",
+  trackingToken = "",
 ): Promise<void> {
   await db.insert(emailLogs).values({
     businessId: site.businessId,
@@ -128,6 +129,7 @@ async function logReviewEmail(
     kind: "review",
     error,
     messageId,
+    trackingToken: trackingToken || null,
   });
 }
 
@@ -253,7 +255,7 @@ export async function requestReview(siteId: number, opts: { sendEmail?: boolean 
       html: mail.html,
       headers: mail.headers,
     });
-    await logReviewEmail(site, sendTo, mail.subject, mail.text, "sent", "", info.messageId ?? "");
+    await logReviewEmail(site, sendTo, mail.subject, mail.text, "sent", "", info.messageId ?? "", mail.trackingToken);
     await db.insert(activities).values({
       businessId: site.businessId,
       type: "review",

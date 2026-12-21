@@ -7,6 +7,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { SiteContentPatch, SiteModel, TemplateOverrides } from "@/templates/types";
 
@@ -157,11 +158,15 @@ export const emailLogs = pgTable(
     kind: text("kind").$type<"demo" | "live" | "changes" | "followup" | "review" | "won">().notNull().default("demo"),
     error: text("error").notNull().default(""),
     messageId: text("message_id").notNull().default(""),
+    trackingToken: text("tracking_token"),
+    openedAt: timestamp("opened_at"),
+    openCount: integer("open_count").notNull().default(0),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [
     index("email_logs_business_idx").on(t.businessId),
     index("email_logs_business_created_idx").on(t.businessId, t.createdAt),
+    uniqueIndex("email_logs_tracking_token_idx").on(t.trackingToken),
   ],
 );
 
